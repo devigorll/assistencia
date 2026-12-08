@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Copy, MessageCircle } from "lucide-react";
+import { CheckCircle2, Copy, MessageCircle, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/security/errors";
 import { formatBRL } from "@/lib/format";
@@ -20,6 +20,7 @@ export function OsActions({ order, role }: { order: OsDetail; role: string }) {
   const router = useRouter();
   const [target, setTarget] = useState<ServiceStatus | null>(null);
   const [message, setMessage] = useState("");
+  const [showMsg, setShowMsg] = useState(false);
   const [visible, setVisible] = useState(true);
   const [via, setVia] = useState<keyof typeof VIA>("balcao");
   const [busy, setBusy] = useState(false);
@@ -99,7 +100,7 @@ export function OsActions({ order, role }: { order: OsDetail; role: string }) {
               const why = blocked(s);
               return (
                 <div key={s}>
-                  <button type="button" disabled={!!why} onClick={() => { setTarget(s); setError(null); setMessage(""); setVisible(s !== "cancelled"); }}
+                  <button type="button" disabled={!!why} onClick={() => { setTarget(s); setError(null); setMessage(""); setShowMsg(false); setVisible(s !== "cancelled"); }}
                     className={`adm-btn w-full justify-between ${s === "cancelled" ? "adm-btn-danger" : s === "completed" || s === "delivered" ? "adm-btn-primary" : ""}`}>{STATUS_LABEL[s]}<span aria-hidden="true">→</span></button>
                   {why && <p className="mt-1 text-xs text-muted">{why}</p>}
                 </div>
@@ -123,20 +124,25 @@ export function OsActions({ order, role }: { order: OsDetail; role: string }) {
 
       {target && (
         <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => { if (!busy) setTarget(null); }}>
-          <div role="dialog" aria-modal="true" aria-label="Mudar status" onClick={(e) => e.stopPropagation()} className="adm-card w-full max-w-md space-y-4 rounded-b-none p-5 sm:rounded-b-2xl">
+          <div role="dialog" aria-modal="true" aria-label="Mudar status" onClick={(e) => e.stopPropagation()} className="adm-card adm-sheet max-w-md space-y-4 p-5">
             <div>
               <h3 className="text-lg font-bold text-ink">Mover para “{STATUS_LABEL[target]}”?</h3>
               {target === "completed" && <p className="mt-1 text-sm text-muted">As peças do estoque usadas nesta OS serão baixadas agora.</p>}
               {order.status === "completed" && target === "in_repair" && <p className="mt-1 text-sm text-muted">As peças baixadas voltam ao estoque (retrabalho).</p>}
             </div>
-            <label className="block text-xs font-medium text-muted">{target === "cancelled" ? "Motivo do cancelamento (obrigatório)" : "Mensagem para o cliente (opcional)"}
-              <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={3} className="adm-input mt-1 !h-auto" autoFocus />
-            </label>
+            {target === "cancelled" || showMsg ? (
+              <label className="block text-xs font-medium text-muted">{target === "cancelled" ? "Motivo do cancelamento (obrigatório)" : "Mensagem para o cliente"}
+                <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={1000} rows={2} className="adm-input mt-1 !h-auto"
+                  placeholder={target === "cancelled" ? "Ex.: cliente desistiu do reparo" : "Ex.: peça chegou, reparo começa hoje"} />
+              </label>
+            ) : (
+              <button type="button" className="adm-add-field" onClick={() => setShowMsg(true)}><Plus size={14} /> Mensagem para o cliente</button>
+            )}
             {target !== "cancelled" && (
               <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="size-5 accent-[var(--accent)]" /> Mostrar no acompanhamento do cliente</label>
             )}
             {error && <p role="alert" className="rounded-xl bg-bad/15 p-3 text-sm font-semibold text-bad">{error}</p>}
-            <div className="flex gap-3">
+            <div className="adm-sheet-actions flex gap-3">
               <button type="button" onClick={() => setTarget(null)} disabled={busy} className="adm-btn flex-1">Voltar</button>
               <button type="button" onClick={() => void confirm()} disabled={busy} className={`adm-btn flex-1 ${target === "cancelled" ? "adm-btn-danger" : "adm-btn-primary"}`}>{busy ? "Salvando..." : "Confirmar"}</button>
             </div>

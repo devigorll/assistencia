@@ -8,14 +8,14 @@ const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 const sql = (f) => readFileSync(new URL(f, dir), "utf8").replace(/\r\n/g, "\n");
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 // 0016–0019: módulo da assistência (não pode tocar em funções/políticas da loja). 0020: vínculos multiempresa (testada à parte).
-const repairFiles = files.filter((f) => f < "0020");
+const repairFiles = files.filter((f) => f < "0020");   // 0020 e 0021 têm testes próprios abaixo
 const all = repairFiles.map(sql).join("\n");
 const noComments = all.replace(/--[^\n]*/g, "");
 
 const NEW_TABLES = ["business_segments", "store_modules", "store_sequences", "customers", "devices", "service_orders", "service_order_items", "service_order_events", "service_order_payments", "service_catalog"];
 
 test("migrations são incrementais e numeradas depois da 0015 da loja", () => {
-  assert.deepEqual(files.map((f) => f.slice(0, 4)), ["0016", "0017", "0018", "0019", "0020"]);
+  assert.deepEqual(files.map((f) => f.slice(0, 4)), ["0016", "0017", "0018", "0019", "0020", "0021", "0022"]);
 });
 
 test("NÃO prejudica a loja de roupas: nada é apagado e só 2 tabelas existentes recebem colunas novas", () => {
@@ -157,4 +157,77 @@ test("0020: rollback e teste no banco existem", () => {
   assert.match(read("supabase/rollback/0020_rollback.sql"), /drop table if exists public\.store_members/);
   const t = read("supabase/tests/multi_store_test.sql");
   for (const k of ["x-store-slug", "RESULTADO: TUDO OK", "E1 usuário da assistência entrou na loja pelo cabeçalho"]) assert.ok(t.includes(k), k);
+});
+
+// ---------------------------------------------------------------------------------------------
+// 0021 — estoque interno × venda
+// ---------------------------------------------------------------------------------------------
+const m21 = sql("0021_stock_kinds.sql");
+const m21nc = m21.replace(/--[^\n]*/g, "");
+
+test("0021: aditiva — nada apagado; itens existentes viram 'sale'", () => {
+  assert.ok(!/\btruncate\b|drop\s+table|drop\s+column|delete\s+from\s+public\.(?!service_order_items)/i.test(m21nc));
+  assert.match(m21nc, /alter table public\.products\s+add column if not exists stock_kind text not null default 'sale'/);
+  assert.match(m21nc, /alter table public\.categories add column if not exists stock_kind text not null default 'sale'/);
+});
+
+test("0021: item interno nunca à venda nem visível ao público", () => {
+  assert.match(m21nc, /if new\.stock_kind = 'internal' then\s+new\.is_active := false/);
+  assert.match(m21nc, /create trigger trg_products_internal_guard before insert or update on public\.products/);
+  assert.match(m21nc, /on public\.products as restrictive for select to anon\s+using \(stock_kind = 'sale'\)/);
+  assert.match(m21nc, /on public\.categories as restrictive for select to anon\s+using \(stock_kind = 'sale'\)/);
+});
+
+test("0021: custo/fornecedor fora da tabela pública; só escritório lê; técnico usa lista sem custo", () => {
+  assert.match(m21nc, /revoke all on public\.product_stock_details from anon, authenticated;\s*grant select on public\.product_stock_details to authenticated;/);
+  assert.match(m21nc, /in \('admin', 'manager', 'staff'\)[\s\S]{0,80}store_has_module\(store_id, 'stock'\)/);
+  const list = m21nc.slice(m21nc.indexOf("function public.repair_list_components"), m21nc.indexOf("revoke all on function public.repair_list_components"));
+  assert.ok(!/cost_price|supplier/.test(list), "lista de componentes não expõe custo nem fornecedor");
+  assert.ok(!/grant[^;]*to[^;]*\banon\b/i.test(m21nc), "nada liberado a visitantes");
+});
+
+test("0021: funções com search_path, revoke explícito e papel conferido", () => {
+  const defs = [...m21nc.matchAll(/create or replace function public\.(\w+)\s*\(([\s\S]*?)\)\s*(returns[\s\S]*?)\bas \$/gi)];
+  assert.ok(defs.length >= 11, `funções: ${defs.length}`);
+  for (const [, name, , head] of defs) {
+    assert.match(head, /set search_path/i, name);
+    assert.ok(new RegExp(`revoke all on function public\\.${name}\\b`, "i").test(m21nc), `${name} sem revoke`);
+  }
+  for (const f of ["repair_save_category", "repair_set_stock_kind"]) assert.match(m21nc.slice(m21nc.indexOf(`function public.${f}`)), /not in \('admin', 'manager'\)/, f);
+  assert.match(m21nc, /current_staff_role\(\) not in \('admin', 'manager', 'staff'\) then raise exception 'Sem permissão para gerenciar o estoque/);
+});
+
+test("scripts administrativos: sem senha/token e mudanças de acesso só por funções platform_*", () => {
+  const dir2 = new URL("../supabase/admin/", import.meta.url);
+  for (const f of readdirSync(dir2).filter((x) => x.endsWith(".sql"))) {
+    const t = readFileSync(new URL(f, dir2), "utf8");
+    const code = t.replace(/--[^\n]*/g, "");
+    assert.ok(!/service_role|eyJ[a-zA-Z0-9_-]{10,}|password\s*=|encrypted_password/i.test(t), `${f}: segredo/senha`);
+    assert.ok(!/insert\s+into\s+auth\.|update\s+auth\.|delete\s+from\s+auth\./i.test(code), `${f}: escreve em auth.*`);
+    assert.ok(!/(insert into|update|delete from)\s+public\.(store_members|profiles)\b/i.test(code), `${f}: escreve direto em vínculos`);
+    assert.ok(!/user_metadata|raw_user_meta_data/i.test(code), `${f}: user_metadata`);
+  }
+});
+
+// ---------------------------------------------------------------------------------------------
+// 0022 — técnico não altera estoque/cadastro diretamente
+// ---------------------------------------------------------------------------------------------
+const m22 = sql("0022_technician_stock_guard.sql").replace(/--[^\n]*/g, "");
+
+test("0022: funções da loja mantidas (renomeadas para __core, sem acesso pela API) e portas com o mesmo nome", () => {
+  for (const f of ["adjust_stock", "admin_save_product", "set_product_status", "delete_product", "reorder_product_images"]) {
+    assert.match(m22, new RegExp(`create or replace function public\\.${f}\\(`), `${f}: porta`);
+    assert.match(m22, new RegExp(`perform public\\.repair_deny_technician\\(\\);\\s+return public\\.${f}__core\\(`), `${f}: recusa técnico e repassa`);
+    assert.match(m22, new RegExp(`grant execute on function public\\.${f}\\([^)]*\\) to authenticated`), `${f}: grant`);
+  }
+  assert.match(m22, /revoke all on function public\.%s from public, anon, authenticated', replace\(f, '\(', '__core\('\)/, "núcleos sem acesso pela API");
+  assert.match(m22, /if to_regprocedure\('public\.' \|\| replace\(f, '\(', '__core\('\)\) is null then/, "idempotente");
+  assert.ok(!/drop\s+table|delete\s+from|truncate/i.test(m22));
+});
+
+test("0022: políticas restritivas só para o técnico (fotos e imagem de categoria)", () => {
+  const pols = [...m22.matchAll(/create policy (\w+) on public\.(\w+) as restrictive for (\w+) to authenticated/g)];
+  assert.equal(pols.length, 4);
+  for (const p of pols) assert.ok(p[1].startsWith("repair_no_technician_"), p[1]);
+  assert.equal((m22.match(/coalesce\(public\.current_staff_role\(\), ''\) <> 'technician'/g) ?? []).length, 4);
 });

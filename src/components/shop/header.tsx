@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowRight, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { ArrowRight, Menu, MessageCircle, Search, ShoppingBag, X } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "./theme-toggle";
 import { CartDrawer } from "./cart-drawer";
 import { useOverlay } from "./use-overlay";
@@ -16,7 +16,7 @@ type Cat = { id: string; name: string; slug: string };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function Header({ storeName, categories, announcement }: { storeName: string; categories: Cat[]; announcement?: string | null }) {
+export function Header({ storeName, categories, announcement, whatsappUrl }: { storeName: string; categories: Cat[]; announcement?: string | null; whatsappUrl?: string | null }) {
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -79,9 +79,8 @@ export function Header({ storeName, categories, announcement }: { storeName: str
         <div className="sh-wrap flex h-16 items-center gap-1">
           <button type="button" aria-label="Abrir menu" aria-expanded={menu} onClick={() => setMenu(true)} className="sh-icon-btn -ml-2 lg:hidden"><Menu size={22} /></button>
 
-          <Link href="/" className="flex items-center gap-2 text-[1.45rem] transition-opacity hover:opacity-70" aria-label={`${storeName}: página inicial`}>
-            <BrandMark size={20} />
-            <span className="sh-display">{storeName}</span>
+          <Link href="/" className="flex items-center text-[1.35rem] transition-opacity hover:opacity-80" aria-label={`${storeName}: página inicial`}>
+            <BrandLogo name={storeName} size={30} />
           </Link>
 
           <nav aria-label="Principal" className="mx-auto hidden items-center gap-8 px-6 text-sm font-semibold lg:flex">
@@ -143,7 +142,7 @@ export function Header({ storeName, categories, announcement }: { storeName: str
             className="fixed inset-y-0 left-0 z-[100] flex w-full max-w-md flex-col overflow-y-auto bg-surface px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]"
             initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.45, ease: EASE }}>
             <div className="flex h-12 items-center justify-between">
-              <span className="flex items-center gap-2 text-xl"><BrandMark size={18} /><span className="sh-display">{storeName}</span></span>
+              <BrandLogo name={storeName} size={28} className="text-xl" />
               <button type="button" aria-label="Fechar menu" onClick={closeMenu} className="sh-icon-btn -mr-2"><X size={22} /></button>
             </div>
             <nav aria-label="Menu principal" className="mt-8 flex flex-col">
@@ -157,6 +156,7 @@ export function Header({ storeName, categories, announcement }: { storeName: str
               ))}
               <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 + links.length * 0.05 }}>
                 <Link href="/solicitar" onClick={closeMenu} className="sh-btn sh-btn-primary sh-btn-block mt-8">Solicitar orçamento</Link>
+                {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="sh-btn sh-btn-outline sh-btn-block mt-3"><MessageCircle size={18} /> Falar no WhatsApp</a>}
               </m.div>
             </nav>
           </m.aside>,

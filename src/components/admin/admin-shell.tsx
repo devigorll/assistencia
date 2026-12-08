@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Boxes, ExternalLink, LayoutDashboard, Menu, Receipt, Settings, ShoppingBag, Users, Wrench, X } from "lucide-react";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { BrandMark, Wordmark } from "@/components/brand/brand-mark";
 import { SignOutButton } from "./sign-out-button";
 import { AdminThemeToggle } from "./admin-theme-toggle";
 
@@ -15,7 +15,7 @@ const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", short: "Início", icon: LayoutDashboard, exact: true, tab: true, roles: OFFICE },
   { href: "/admin/os", label: "Ordens de serviço", short: "OS", icon: Wrench, exact: false, tab: true, roles: [...OFFICE, "technician"], badge: "os" },
   { href: "/admin/clientes", label: "Clientes", short: "Clientes", icon: Users, exact: false, tab: true, roles: OFFICE },
-  { href: "/admin/estoque", label: "Produtos e estoque", short: "Estoque", icon: Boxes, exact: false, tab: true, roles: OFFICE },
+  { href: "/admin/estoque", label: "Estoque", short: "Estoque", icon: Boxes, exact: false, tab: true, roles: OFFICE },
   { href: "/admin/possiveis-vendas", label: "Pedidos da loja", short: "Pedidos", icon: ShoppingBag, exact: false, tab: false, roles: OFFICE, badge: "orders" },
   { href: "/admin/vendas", label: "Vendas de produtos", short: "Vendas", icon: Receipt, exact: false, tab: false, roles: OFFICE },
   { href: "/admin/configuracoes", label: "Configurações", short: "Config.", icon: Settings, exact: false, tab: false, roles: [...OFFICE, "technician"] },
@@ -32,9 +32,9 @@ function Badge({ n, className = "" }: { n: number; className?: string }) {
 
 function Brand({ name }: { name: string }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5 font-black tracking-tight">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-ink"><BrandMark size={16} /></span>
-      <span className="min-w-0 truncate">{name}</span>
+    <span className="flex min-w-0 items-center gap-2.5">
+      <BrandMark size={32} />
+      <Wordmark name={name} className="min-w-0 truncate text-[1.05rem]" />
     </span>
   );
 }

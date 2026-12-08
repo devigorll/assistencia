@@ -6,7 +6,7 @@
 2. **Segmento + módulos.** `stores.segment` (`apparel` | `phone_repair`) e `store_modules` (quais recursos a empresa usa).
    As políticas e funções da assistência exigem o módulo (`store_has_module`): mesmo um administrador da loja de roupas
    recebe "recurso não habilitado" se chamar uma função de OS.
-3. **Migrations só aditivas** (0016–0020). Nenhuma tabela, coluna, função ou dado da loja é removido ou reescrito.
+3. **Migrations só aditivas** (0016–0022). Nenhuma tabela, coluna, função ou dado da loja é removido ou reescrito.
 4. **Nomes por domínio**: `customers`, `devices`, `service_*`; políticas com prefixo `repair_`; funções `repair_*`.
 
 ## Migrations
@@ -17,6 +17,8 @@
 | 0018 | Tabelas `customers`, `devices`, `service_orders`, `service_order_items`, `service_order_events`, `service_order_payments`, `service_catalog`; RLS; auditoria; realtime da OS; coluna opcional `stock_movements.service_order_id` | Nenhum funcional. A auditoria passa a ocultar valores de telefone/e-mail/documento (vale para as duas aplicações) |
 | 0019 | Funções da OS (abrir, editar, orçamento, aprovação, status, pagamentos, estorno, solicitação pública, acompanhamento, dashboard) | Nenhum |
 | 0020 | `store_members` (um login em várias empresas, papel por empresa); `current_store_id`/`is_admin`/`current_staff_role` passam a considerar a empresa pedida pelo aplicativo (cabeçalho `x-store-slug`, exige vínculo ativo); funções `platform_add_member`, `platform_remove_member`, `platform_set_primary_store`, `platform_list_members`; `platform_assign_user` deixa de tirar o usuário das outras empresas | Nenhum para quem não envia o cabeçalho: sem cabeçalho vale a empresa principal, exatamente como antes. Detalhes em `docs/MULTIEMPRESA.md` |
+| 0021 | Finalidade do estoque: `products.stock_kind` / `categories.stock_kind` (`sale` \| `internal`); tabela `product_stock_details` (custo, fornecedor, compatibilidade, observações — só escritório lê); item interno nunca ativo/visível; funções `repair_save_category`, `repair_save_component`, `repair_set_product_details`, `repair_set_stock_kind`, `repair_list_components`, `repair_stock_alerts`, `repair_parts_consumption`; custo automático da peça na OS | Nenhum: tudo existente vira `sale`; as políticas novas para visitantes são restritivas e só escondem itens `internal`, que a loja não tem |
+| 0022 | Funções de estoque/cadastro herdadas (`adjust_stock`, `admin_save_product`, `set_product_status`, `delete_product`, `reorder_product_images`) renomeadas para `*__core` (sem acesso pela API) e substituídas por "portas" com o mesmo nome que recusam o técnico; políticas restritivas impedem o técnico de mexer em fotos e imagens de categoria | Nenhum: a loja não tem técnicos e a porta chama exatamente a mesma função |
 
 ## Relacionamentos (todas as chaves são compostas `(id, store_id)`)
 ```

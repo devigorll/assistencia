@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { BrandMark } from "@/components/brand/brand-mark";
+import { BrandLogo } from "@/components/brand/brand-mark";
 import type { Store } from "@/lib/catalog";
 import { BackToTop } from "./back-to-top";
-import { safeHttpUrl, whatsappHref } from "@/lib/security/urls";
-import { normalizeWhatsApp } from "@/lib/whatsapp";
+import { safeHttpUrl } from "@/lib/security/urls";
+import { waText, whatsappChatUrl } from "@/lib/whatsapp";
 
 export function Footer({ store }: { store: Store }) {
-  const wa = whatsappHref(normalizeWhatsApp(store.whatsapp));
+  const wa = whatsappChatUrl(store.whatsapp, waText.general(store.name));
   const col = "space-y-2 text-sm text-muted";
   const head = "sh-eyebrow mb-4 !text-ink";
   const link = "sh-link hover:text-ink";
@@ -14,7 +14,7 @@ export function Footer({ store }: { store: Store }) {
     <footer className="sh-dark mt-24 sm:mt-32">
       <div className="sh-wrap grid gap-10 py-14 sm:py-16 md:grid-cols-12">
         <div className="md:col-span-5">
-          <p className="flex items-center gap-2 text-2xl"><BrandMark size={20} /><span className="sh-display">{store.name}</span></p>
+          <p className="text-2xl"><BrandLogo name={store.name} size={34} /></p>
           {store.description && <p className="mt-4 max-w-xs text-sm text-muted">{store.description}</p>}
         </div>
         <div className={`${col} md:col-span-2`}>
@@ -27,8 +27,8 @@ export function Footer({ store }: { store: Store }) {
         </div>
         <div className={`${col} md:col-span-2`}>
           <p className={head}>Atendimento</p>
-          {wa && <p><a className={link} href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a></p>}
-          {store.phone && <p>{store.phone}</p>}
+          {wa && <p><a className={link} href={wa} target="_blank" rel="noopener noreferrer">WhatsApp{store.phone ? ` · ${store.phone}` : ""}</a></p>}
+          {store.phone && !wa && <p>{store.phone}</p>}
           {store.address && <p>{store.address}</p>}
           {Object.entries(store.opening_hours).map(([k, v]) => <p key={k}>{k}: {v}</p>)}
         </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, CircleDot, Eye, FilePlus2, ListChecks, Receipt, StickyNote } from "lucide-react";
+import { Banknote, CircleDot, Eye, FilePlus2, ListChecks, Receipt, StickyNote, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/security/errors";
 import { fmtDateTime } from "@/lib/dates";
@@ -20,6 +20,7 @@ function text(e: OsEvent) {
 export function OsTimeline({ order, names }: { order: OsDetail; names: Record<string, string> }) {
   const router = useRouter();
   const [msg, setMsg] = useState("");
+  const [writing, setWriting] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,21 +33,28 @@ export function OsTimeline({ order, names }: { order: OsDetail; names: Record<st
     const { error: err } = await createClient().rpc("repair_add_note", { p_id: order.id, p_message: msg.trim(), p_visible: visible });
     setBusy(false);
     if (err) { setError(friendlyError(err)); return; }
-    setMsg(""); setVisible(false);
+    setMsg(""); setVisible(false); setWriting(false);
     router.refresh();
   }
 
   return (
     <section className="adm-card space-y-4 p-4 sm:p-5" aria-label="Linha do tempo">
       <h2 className="text-base font-bold text-ink">Linha do tempo</h2>
+      {!writing ? (
+        <button type="button" className="adm-add-field" onClick={() => setWriting(true)}><Plus size={14} /> Adicionar anotação</button>
+      ) : (
       <form onSubmit={add} className="space-y-2">
         <textarea value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={1000} rows={2} placeholder="Escreva uma anotação..." aria-label="Anotação" className="adm-input !h-auto" />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-2 text-xs text-ink"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="size-4 accent-[var(--accent)]" /> Mostrar ao cliente</label>
-          <button type="submit" disabled={busy || !msg.trim()} className="adm-btn min-h-10">{busy ? "Salvando..." : "Adicionar"}</button>
+          <span className="flex gap-2">
+            <button type="button" onClick={() => { setWriting(false); setMsg(""); }} className="adm-btn min-h-10">Cancelar</button>
+            <button type="submit" disabled={busy || !msg.trim()} className="adm-btn adm-btn-primary min-h-10">{busy ? "Salvando..." : "Adicionar"}</button>
+          </span>
         </div>
         {error && <p role="alert" className="rounded-lg bg-bad/15 p-2 text-xs font-semibold text-bad">{error}</p>}
       </form>
+      )}
       <ol className="space-y-3">
         {events.map((e) => {
           const Icon = ICON[e.type];

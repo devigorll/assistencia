@@ -1,8 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Imagem padrão da categoria">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18233f"/><stop offset="1" stop-color="#0a1022"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1c42"/><stop offset="1" stop-color="#071330"/></linearGradient>
   </defs>
   <rect width="800" height="1000" fill="url(#g)"/>
-  <circle cx="400" cy="430" r="230" fill="#1257ff" fill-opacity=".14"/>
-  <path d="M430 230 270 450h105l-20 150 175-220H425z" fill="#4c86ff"/>
+  <circle cx="400" cy="430" r="240" fill="#1b3fa0" fill-opacity=".18"/>
+  <g transform="translate(280 310) scale(5)">
+    <rect width="48" height="48" rx="12" fill="#1b3fa0"/>
+    <path d="M12 36V12h5.6l8.4 15.4V12h5v24h-5.5L17 20.6V36z" fill="#ffffff"/>
+    <path d="M37.5 5.5c.6 3.6 1.7 4.7 5.5 5.5-3.8.8-4.9 1.9-5.5 5.5-.6-3.6-1.7-4.7-5.5-5.5 3.8-.8 4.9-1.9 5.5-5.5z" fill="#8fb0ff"/>
+  </g>
 </svg>

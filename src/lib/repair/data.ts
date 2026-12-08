@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { escapeLike } from "@/lib/security/urls";
 import { isServiceStatus, type ServiceStatus } from "@/lib/repair/status";
-import type { OsDetail, OsListRow, PaymentMethod, ServiceCatalogItem, TeamMember } from "@/lib/repair/types";
+import type { OsDetail, PartOption, OsListRow, PaymentMethod, ServiceCatalogItem, TeamMember } from "@/lib/repair/types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const isUuid = (s: unknown): s is string => typeof s === "string" && UUID.test(s);
@@ -82,4 +82,38 @@ export async function loadServiceCatalog(supabase: SupabaseClient, onlyActive = 
   if (onlyActive) q = q.eq("is_active", true);
   const { data } = await q;
   return (data ?? []) as ServiceCatalogItem[];
+}
+
+type ComponentRow = { variant_id: string; name: string; label: string; category: string | null; stock: number; compatibility: string | null };
+
+/** Componentes de uso interno para a OS (função do banco: sem custo, liberada também ao técnico). Antes da 0021: lista vazia. */
+export async function loadComponents(supabase: SupabaseClient): Promise<PartOption[]> {
+  const { data, error } = await supabase.rpc("repair_list_components", { p_include_archived: false });
+  if (error) return [];
+  return ((data ?? []) as ComponentRow[]).map((c) => ({
+    id: c.variant_id, label: c.label ? `${c.name} — ${c.label}` : c.name, stock: c.stock, price: 0,
+    kind: "internal" as const, compatibility: c.compatibility, category: c.category,
+  }));
+}
+
+/** Junta componentes internos e produtos de venda numa lista única de peças (internos primeiro). */
+export function mergeParts(components: PartOption[], sale: { id: string; label: string; price: number; stock: number }[]): PartOption[] {
+  const seen = new Set(components.map((c) => c.id));
+  return [
+    ...components,
+    ...sale.filter((s) => !seen.has(s.id)).map((s) => ({ id: s.id, label: s.label, stock: s.stock, price: Number(s.price), kind: "sale" as const, compatibility: null, category: null })),
+  ];
+}
+
+/** Busca de peça: nome, variação, categoria ou compatibilidade, sem acento e sem diferenciar maiúsculas. */
+export function filterParts(parts: PartOption[], q: string, kind: "internal" | "sale" | "all" = "all", limit = 8): PartOption[] {
+  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const terms = norm(q).split(/\s+/).filter(Boolean);
+  return parts
+    .filter((p) => kind === "all" || p.kind === kind)
+    .filter((p) => {
+      const hay = norm(`${p.label} ${p.category ?? ""} ${p.compatibility ?? ""}`);
+      return terms.every((t) => hay.includes(t));
+    })
+    .slice(0, limit);
 }

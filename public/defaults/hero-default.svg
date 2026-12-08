@@ -1,10 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Imagem padrão da loja">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Imagem padrão da NovaTech">
   <defs>
-    <pattern id="h" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="28" stroke="#fff" stroke-opacity=".055" stroke-width="2"/></pattern>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1c42"/><stop offset="1" stop-color="#050b1a"/></linearGradient>
+    <pattern id="d" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#8fb0ff" fill-opacity=".09"/></pattern>
   </defs>
-  <rect width="800" height="1000" fill="#0d0d0d"/>
-  <rect width="800" height="1000" fill="url(#h)"/>
-  <path d="M400 230 710 770H90Z" fill="#fff" fill-opacity=".07"/>
-  <path d="M400 230 710 770H90Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M400 430 555 700H245Z" fill="#fff"/>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <rect width="800" height="1000" fill="url(#d)"/>
+  <circle cx="400" cy="470" r="300" fill="#1b3fa0" fill-opacity=".16"/>
+  <g transform="translate(232 302) scale(7)">
+    <rect width="48" height="48" rx="12" fill="#1b3fa0"/>
+    <path d="M12 36V12h5.6l8.4 15.4V12h5v24h-5.5L17 20.6V36z" fill="#ffffff"/>
+    <path d="M37.5 5.5c.6 3.6 1.7 4.7 5.5 5.5-3.8.8-4.9 1.9-5.5 5.5-.6-3.6-1.7-4.7-5.5-5.5 3.8-.8 4.9-1.9 5.5-5.5z" fill="#8fb0ff"/>
+  </g>
 </svg>

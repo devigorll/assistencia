@@ -42,3 +42,6 @@ export type OsDetail = OsRow & {
 export type TeamMember = { id: string; full_name: string; role: string };
 export type PaymentMethod = { id: string; name: string };
 export type ServiceCatalogItem = { id: string; name: string; description: string | null; price: number; estimated_minutes: number | null; warranty_days: number; is_active: boolean; position: number };
+
+/** Peça que pode entrar numa OS: componente de uso interno (sem preço de venda) ou produto de venda. */
+export type PartOption = { id: string; label: string; stock: number; price: number; kind: "internal" | "sale"; compatibility: string | null; category: string | null };

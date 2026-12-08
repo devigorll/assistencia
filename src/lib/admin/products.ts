@@ -44,7 +44,7 @@ export const BADGE_OPTIONS = [
 ];
 
 export const MOVEMENT_LABEL: Record<string, string> = {
-  entry: "Entrada", exit: "Saída", adjustment: "Ajuste", sale: "Venda", refund: "Estorno",
+  entry: "Entrada", exit: "Saída", adjustment: "Ajuste", sale: "Venda", refund: "Devolução", service_use: "Uso em OS",
 };
 
 /** Totais considerando só as variações ativas. */

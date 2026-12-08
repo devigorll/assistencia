@@ -1,7 +1,7 @@
 "use client";
 
+import { BrandMark } from "@/components/brand/brand-mark";
 import { useEffect, useState } from "react";
-import { Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { loginError } from "@/lib/security/errors";
 import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
@@ -55,10 +55,10 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-sm space-y-4">
         <form onSubmit={handleSubmit} className="adm-card space-y-5 p-6 sm:p-8">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl bg-accent text-accent-ink"><Store size={22} /></span>
+            <BrandMark size={44} />
             <div>
               <h1 className="text-xl font-black tracking-tight text-ink">Acesso administrativo</h1>
-              <p className="text-sm text-muted">Entre para gerenciar a loja</p>
+              <p className="text-sm text-muted">Painel da equipe</p>
             </div>
           </div>
           <div className="space-y-1.5">

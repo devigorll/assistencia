@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Copy, Send } from "lucide-react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { friendlyError } from "@/lib/security/errors";
-import { whatsappHref } from "@/lib/security/urls";
+import { whatsappChatUrl } from "@/lib/whatsapp";
 
 const BRANDS = ["Apple", "Samsung", "Motorola", "Xiaomi", "LG", "Asus", "Realme", "Infinix", "Nokia", "Positivo", "Multilaser"];
 
@@ -36,7 +36,8 @@ export function RequestForm({ storeId, storeName, whatsapp, defaultProblem }: { 
 
   if (done) {
     const link = typeof window !== "undefined" && done.token ? `${window.location.origin}/acompanhar/${done.token}` : "";
-    const wa = whatsapp && done.token ? `${whatsappHref(whatsapp)}?text=${encodeURIComponent(`Olá! Acabei de solicitar um orçamento (${done.code}). Acompanhe: ${link}`)}` : null;
+    // Abre a conversa com a LOJA já com o número da solicitação e o link de acompanhamento (fica salvo no histórico do cliente)
+    const wa = done.token ? whatsappChatUrl(whatsapp, `Olá, ${storeName}! Acabei de solicitar um orçamento pelo site (${done.code}). Meu link de acompanhamento: ${link}`) : null;
     return (
       <div className="space-y-4 rounded-2xl border border-line bg-surface p-6 text-center sm:p-8" role="status">
         <CheckCircle2 size={44} className="mx-auto text-accent" />
@@ -49,7 +50,7 @@ export function RequestForm({ storeId, storeName, whatsapp, defaultProblem }: { 
             <div className="flex flex-wrap justify-center gap-2">
               <Link href={`/acompanhar/${done.token}`} className="sh-btn sh-btn-primary">Acompanhar agora</Link>
               <button type="button" className="sh-btn sh-btn-outline" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* sem permissão: o link está na tela */ } }}><Copy size={16} /> {copied ? "Copiado!" : "Copiar link"}</button>
-              {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="sh-btn sh-btn-outline">Enviar para meu WhatsApp</a>}
+              {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="sh-btn sh-btn-outline">Avisar a loja no WhatsApp</a>}
             </div>
           </>
         )}

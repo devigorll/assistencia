@@ -7,7 +7,7 @@ import { fmtDateTime, fmtDay } from "@/lib/dates";
 import { whatsappHref } from "@/lib/security/urls";
 import { normalizeWhatsApp } from "@/lib/whatsapp";
 import { loadCatalog } from "@/lib/admin/catalog";
-import { getServiceOrder, loadPaymentMethods, loadServiceCatalog, loadTeam } from "@/lib/repair/data";
+import { getServiceOrder, loadPaymentMethods, loadServiceCatalog, loadTeam, loadComponents, mergeParts } from "@/lib/repair/data";
 import { StatusBadge } from "@/components/repair/status-badge";
 import { OsInfoForm } from "@/components/repair/os-info-form";
 import { OsItemsEditor } from "@/components/repair/os-items-editor";
@@ -25,9 +25,11 @@ export default async function ServiceOrderDetailPage({ params }: { params: Promi
   if (!order) notFound();
 
   const technician = profile.role === "technician";
-  const [team, methods, services, { catalog }] = await Promise.all([
-    loadTeam(supabase, profile.store_id), loadPaymentMethods(supabase), loadServiceCatalog(supabase, true), loadCatalog(supabase),
+  const [team, methods, services, { catalog }, components] = await Promise.all([
+    loadTeam(supabase, profile.store_id), loadPaymentMethods(supabase), loadServiceCatalog(supabase, true), loadCatalog(supabase), loadComponents(supabase),
   ]);
+  // Peças para o orçamento: componentes de uso interno (primeiro) + produtos de venda
+  const parts = mergeParts(components, catalog);
   const techs = team.filter((t) => ["technician", "admin", "manager"].includes(t.role));
   const names = Object.fromEntries(team.map((t) => [t.id, t.full_name]));
   const wa = whatsappHref(normalizeWhatsApp(order.customers?.phone));
@@ -76,15 +78,17 @@ export default async function ServiceOrderDetailPage({ params }: { params: Promi
         </div>
       </section>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="min-w-0 space-y-5">
-          <OsInfoForm key={`info-${stamp}`} order={order} team={techs} role={profile.role} />
-          <OsItemsEditor key={`items-${stamp}`} order={order} parts={catalog} services={services} />
+      {/* Celular/tablet: uma coluna na ordem do atendimento (status → dados → itens → pagamentos → histórico).
+          Computador: duas colunas. "contents" deixa as duas colunas virarem uma lista única no celular. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <div className="contents lg:block lg:min-w-0 lg:space-y-5">
+          <div className="order-2 min-w-0 lg:order-none"><OsInfoForm key={`info-${stamp}`} order={order} team={techs} role={profile.role} /></div>
+          <div className="order-3 min-w-0 lg:order-none"><OsItemsEditor key={`items-${stamp}`} order={order} parts={parts} services={services} /></div>
         </div>
-        <div className="min-w-0 space-y-5">
-          <OsActions key={`act-${stamp}`} order={order} role={profile.role} />
-          {!technician && <OsPayments key={`pay-${stamp}`} order={order} methods={methods} role={profile.role} />}
-          <OsTimeline key={`tl-${stamp}`} order={order} names={names} />
+        <div className="contents lg:block lg:min-w-0 lg:space-y-5">
+          <div className="order-1 min-w-0 lg:order-none"><OsActions key={`act-${stamp}`} order={order} role={profile.role} /></div>
+          {!technician && <div className="order-4 min-w-0 lg:order-none"><OsPayments key={`pay-${stamp}`} order={order} methods={methods} role={profile.role} /></div>}
+          <div className="order-5 min-w-0 lg:order-none"><OsTimeline key={`tl-${stamp}`} order={order} names={names} /></div>
         </div>
       </div>
     </div>

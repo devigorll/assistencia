@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/security/errors";
 import { parseMoney } from "@/lib/admin/products";
 import type { OsDetail, TeamMember } from "@/lib/repair/types";
+import { NoteFields } from "@/components/admin/note-fields";
 
 const lbl = "block text-xs font-medium text-muted";
 
@@ -47,23 +48,15 @@ export function OsInfoForm({ order, team, role }: { order: OsDetail; team: TeamM
         <h2 className="text-base font-bold text-ink">Atendimento e diagnóstico</h2>
         {closed && <span className="adm-badge bg-surface-2 text-muted">OS encerrada</span>}
       </div>
-      <label className={lbl}>Problema relatado pelo cliente
-        <textarea value={f.problem} onChange={(e) => setF({ ...f, problem: e.target.value })} readOnly={ro || tech} maxLength={500} rows={2} className="adm-input mt-1 !h-auto" />
-      </label>
-      <label className={lbl}>Descrição detalhada do defeito
-        <textarea value={f.defect} onChange={(e) => setF({ ...f, defect: e.target.value })} readOnly={ro} maxLength={2000} rows={2} className="adm-input mt-1 !h-auto" />
-      </label>
-      <label className={lbl}>Diagnóstico técnico
-        <textarea value={f.diagnosis} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} readOnly={ro} maxLength={2000} rows={3} className="adm-input mt-1 !h-auto" />
-      </label>
-      <label className={lbl}>Serviço que será realizado
-        <textarea value={f.service} onChange={(e) => setF({ ...f, service: e.target.value })} readOnly={ro} maxLength={2000} rows={2} className="adm-input mt-1 !h-auto" />
-      </label>
-      <label className={lbl}>Observações internas
-        <textarea value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} readOnly={ro} maxLength={2000} rows={2} className="adm-input mt-1 !h-auto" />
-      </label>
+      <NoteFields defs={[
+        { key: "problem", label: "Problema relatado pelo cliente", value: f.problem, onChange: (v) => setF((x) => ({ ...x, problem: v })), maxLength: 500, required: true, readOnly: ro || tech },
+        { key: "defect", label: "Defeito constatado", value: f.defect, onChange: (v) => setF((x) => ({ ...x, defect: v })), maxLength: 2000, readOnly: ro },
+        { key: "diagnosis", label: "Diagnóstico técnico", value: f.diagnosis, onChange: (v) => setF((x) => ({ ...x, diagnosis: v })), maxLength: 2000, readOnly: ro },
+        { key: "service", label: "Serviço a realizar", value: f.service, onChange: (v) => setF((x) => ({ ...x, service: v })), maxLength: 2000, readOnly: ro, hint: "Sai no comprovante impresso." },
+        { key: "notes", label: "Observações internas", value: f.notes, onChange: (v) => setF((x) => ({ ...x, notes: v })), maxLength: 2000, readOnly: ro, hint: "Só a equipe vê." },
+      ]} />
       {!tech && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <label className={lbl}>Previsão<input type="date" value={f.est} onChange={(e) => setF({ ...f, est: e.target.value })} disabled={ro} className="adm-input mt-1" /></label>
           <label className={lbl}>Técnico
             <select value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} disabled={ro} className="adm-input mt-1">
@@ -75,7 +68,7 @@ export function OsInfoForm({ order, team, role }: { order: OsDetail; team: TeamM
         </div>
       )}
       {msg && <p role={msg.ok ? "status" : "alert"} className={`flex items-center gap-2 rounded-xl p-3 text-sm font-semibold ${msg.ok ? "bg-good/15 text-good" : "bg-bad/15 text-bad"}`}>{msg.ok && <Check size={16} />}{msg.text}</p>}
-      {!ro && <button type="submit" disabled={busy} className="adm-btn adm-btn-primary"><Save size={16} /> {busy ? "Salvando..." : "Salvar dados"}</button>}
+      {!ro && <button type="submit" disabled={busy} className="adm-btn adm-btn-primary w-full sm:w-auto"><Save size={16} /> {busy ? "Salvando..." : "Salvar dados"}</button>}
     </form>
   );
 }

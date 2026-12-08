@@ -23,7 +23,7 @@ test("mergeDaily alinha serviços e produtos por dia", () => {
 
 test("extractToken aceita link completo ou só o código; recusa o resto", () => {
   const t = "3f2b8c1e-9a4d-4c2b-8e7f-1a2b3c4d5e6f";
-  assert.equal(P.extractToken(`https://ligado.com.br/acompanhar/${t}`), t);
+  assert.equal(P.extractToken(`https://novatech.com.br/acompanhar/${t}`), t);
   assert.equal(P.extractToken(t.toUpperCase()), t);
   assert.equal(P.extractToken("OS-0012"), null);
   assert.equal(P.extractToken("javascript:alert(1)"), null);

@@ -11,8 +11,7 @@ import { DEFAULT_CATEGORY_IMAGE } from "@/lib/defaults";
 import { isValidImageUrl } from "@/lib/hero-image";
 import { getPublicServices, fmtMinutes } from "@/lib/repair/public";
 import { formatBRL } from "@/lib/format";
-import { normalizeWhatsApp } from "@/lib/whatsapp";
-import { whatsappHref } from "@/lib/security/urls";
+import { waText, whatsappChatUrl } from "@/lib/whatsapp";
 
 // A empresa é resolvida pelo domínio (headers): a página é gerada a cada acesso, então preços e serviços editados no painel aparecem na hora.
 export const dynamic = "force-dynamic";
@@ -33,7 +32,8 @@ export default async function HomePage() {
   const available = products.filter((p) => p.product_variants.some((v) => v.stock > 0));
   const shown = (available.filter((p) => p.is_featured).length >= 4 ? available.filter((p) => p.is_featured) : available).slice(0, 8);
   const warranty = services.length ? Math.max(...services.map((s) => s.warranty_days)) : null;
-  const wa = whatsappHref(normalizeWhatsApp(store.whatsapp));
+  const wa = whatsappChatUrl(store.whatsapp, waText.budget(store.name));
+  const maps = store.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(store.address)}` : null;
   const hours = Object.entries(store.opening_hours ?? {});
 
   return (
@@ -101,7 +101,7 @@ export default async function HomePage() {
               {tiles.map((c) => (
                 <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} className="group relative block aspect-[4/5] w-[42%] shrink-0 snap-start overflow-hidden rounded-2xl bg-surface-2 sm:w-auto">
                   <Image src={c.image} alt="" fill unoptimized={c.image.endsWith(".svg")} sizes="(min-width:1024px) 20vw, (min-width:640px) 33vw, 42vw" className="object-cover transition-transform duration-700 ease-brand group-hover:scale-[1.05]" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-[#0a1022]/80 via-transparent to-transparent" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-[#071330]/80 via-transparent to-transparent" />
                   <span className="absolute inset-x-0 bottom-0 p-3 text-base font-bold leading-tight text-white sm:p-4">{c.name}</span>
                 </Link>
               ))}
@@ -120,6 +120,7 @@ export default async function HomePage() {
           <div className="bg-surface p-6 sm:p-8"><ShieldCheck size={26} strokeWidth={1.6} /><h3 className="mt-4 text-xl font-bold">Garantia no serviço</h3><p className="mt-2 text-sm text-muted">Cada ordem de serviço sai com garantia registrada no comprovante.</p></div>
           <div className="bg-surface p-6 sm:p-8"><MapPin size={26} strokeWidth={1.6} /><h3 className="mt-4 text-xl font-bold">Onde estamos</h3>
             <p className="mt-2 text-sm text-muted">{store.address ?? "Fale conosco para saber o endereço."}</p>
+            {maps && <a href={maps} target="_blank" rel="noopener noreferrer" className="sh-link mt-2 inline-block text-sm font-semibold">Ver no mapa</a>}
             {hours.length > 0 && <ul className="mt-2 space-y-0.5 text-sm text-muted">{hours.map(([k, v]) => <li key={k}>{k}: {v}</li>)}</ul>}</div>
           <div className="bg-surface p-6 sm:p-8"><MessageCircle size={26} strokeWidth={1.6} /><h3 className="mt-4 text-xl font-bold">Fale com a gente</h3>
             <p className="mt-2 text-sm text-muted">Tire dúvidas e peça orçamento pelo WhatsApp.</p>

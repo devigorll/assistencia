@@ -3,6 +3,8 @@ import { Footer } from "@/components/shop/footer";
 import { MotionProvider } from "@/components/shop/motion-provider";
 import { getCategories, getStore } from "@/lib/catalog";
 import { getCurrentStore } from "@/lib/store-context";
+import { WhatsAppFab } from "@/components/shop/whatsapp-fab";
+import { waText, whatsappChatUrl } from "@/lib/whatsapp";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   if (!(await getCurrentStore())) {
@@ -18,12 +20,14 @@ export default async function PublicLayout({ children }: { children: React.React
   const [store, categories] = await Promise.all([getStore(), getCategories()]);
   // Faixa de aviso no topo: só aparece se a loja tiver um texto curto de entrega cadastrado.
   const announcement = store.delivery_info && store.delivery_info.length <= 90 ? store.delivery_info : null;
+  const wa = whatsappChatUrl(store.whatsapp, waText.general(store.name));
   return (
     <div className="sh">
       <MotionProvider>
-        <Header storeName={store.name} categories={categories} announcement={announcement} />
+        <Header storeName={store.name} categories={categories} announcement={announcement} whatsappUrl={wa} />
         <main>{children}</main>
         <Footer store={store} />
+        {wa && <WhatsAppFab href={wa} />}
       </MotionProvider>
     </div>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/security/errors";
+import { NoteFields } from "@/components/admin/note-fields";
 
 export type CustomerInput = { id?: string; name: string; phone: string; email: string | null; document: string | null; notes: string | null };
 const lbl = "block text-xs font-medium text-muted";
@@ -39,9 +40,9 @@ export function CustomerForm({ initial }: { initial?: CustomerInput }) {
         <label className={lbl}>E-mail <span className="font-normal">(opcional)</span><input type="email" maxLength={254} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className="adm-input mt-1" /></label>
         <label className={lbl}>CPF/CNPJ <span className="font-normal">(opcional)</span><input maxLength={20} value={f.document} onChange={(e) => setF({ ...f, document: e.target.value })} className="adm-input mt-1" /></label>
       </div>
-      <label className={lbl}>Observações <span className="font-normal">(opcional)</span><textarea maxLength={1000} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} className="adm-input mt-1 !h-auto" /></label>
+      <NoteFields defs={[{ key: "notes", label: "Observação sobre o cliente", value: f.notes, onChange: (v) => setF((x) => ({ ...x, notes: v })), maxLength: 1000, hint: "Só a equipe vê." }]} />
       {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-xl p-3 text-sm font-semibold ${msg.ok ? "bg-good/15 text-good" : "bg-bad/15 text-bad"}`}>{msg.text}</p>}
-      <button type="submit" disabled={busy} className="adm-btn adm-btn-primary"><Save size={16} /> {busy ? "Salvando..." : "Salvar cliente"}</button>
+      <button type="submit" disabled={busy} className="adm-btn adm-btn-primary w-full sm:w-auto"><Save size={16} /> {busy ? "Salvando..." : "Salvar cliente"}</button>
     </form>
   );
 }

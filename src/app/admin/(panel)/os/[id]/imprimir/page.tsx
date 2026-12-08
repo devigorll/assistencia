@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { createClient } from "@/lib/supabase/server";
 import { requireStaff } from "@/lib/auth/require-staff";
 import { formatBRL } from "@/lib/format";
@@ -28,9 +29,12 @@ export default async function PrintServiceOrderPage({ params }: { params: Promis
   return (
     <article className="mx-auto max-w-3xl space-y-5 rounded-2xl bg-white p-6 text-black shadow print:max-w-none print:rounded-none print:p-0 print:shadow-none">
       <div className="flex items-start justify-between gap-4 border-b border-black/20 pb-4">
-        <div>
+        <div className="flex items-start gap-3">
+          <span className="[--nt-tile:#0b1a3a] [--spark:#8fb0ff]"><BrandMark size={44} /></span>
+          <div>
           <h1 className="text-2xl font-black">{store?.name ?? "Assistência técnica"}</h1>
           <p className="text-sm text-black/70">{[store?.address, store?.phone ?? store?.whatsapp].filter(Boolean).join(" · ")}</p>
+          </div>
         </div>
         <div className="text-right">
           <p className="text-3xl font-black">{order.code}</p>

@@ -65,6 +65,11 @@ const checks = [
   ["supabase/migrations/0020_multi_store_members.sql", "store_members", "deve conter os vínculos usuário-empresa"],
   ["src/lib/supabase/store-headers.ts", "x-store-slug", "deve enviar a empresa deste deploy ao banco"],
   ["src/lib/auth/require-staff.ts", "my_staff_context", "deve ler o vínculo com a empresa deste deploy"],
+  ["supabase/migrations/0021_stock_kinds.sql", "product_stock_details", "deve separar estoque interno e de venda"],
+  ["supabase/migrations/0022_technician_stock_guard.sql", "repair_deny_technician", "deve impedir o técnico de alterar o estoque"],
+  ["src/components/admin/stock/internal-stock.tsx", "InternalStock", "deve ser a aba de estoque interno"],
+  ["src/app/admin/(panel)/estoque/interno/[id]/page.tsx", "ComponentPage", "deve ser a página do componente interno"],
+  ["src/components/brand/brand-mark.tsx", "NovaTech", "deve conter a marca NovaTech"],
 ];
 const forbidden = ["src/app/(panel)", "src/components/admin/(panel)"];
 

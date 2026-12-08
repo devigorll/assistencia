@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import { ProductCard } from "@/components/shop/product-card";
 import { Reveal } from "@/components/shop/reveal";
 import { getProductBySlug, getRelated, getStore, mainImage } from "@/lib/catalog";
+import { waText, whatsappChatUrl } from "@/lib/whatsapp";
 import { BADGE_LABEL } from "@/lib/product-utils";
 import { ProductGallery } from "./product-gallery";
 import { ProductPurchase } from "./product-purchase";
@@ -23,6 +24,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const [related, store] = await Promise.all([getRelated(product), getStore()]);
+  const askWa = whatsappChatUrl(store.whatsapp, waText.product(store.name, product.name));
   const images = [...product.product_images].sort((a, b) => a.position - b.position);
   const details = [
     store.delivery_info && { title: "Entrega", text: store.delivery_info },
@@ -50,6 +52,11 @@ export default async function ProductPage({ params }: Props) {
             <div className="mt-8">
               <ProductPurchase key={product.id} product={product} image={mainImage(product)} />
             </div>
+            {askWa && (
+              <a href={askWa} target="_blank" rel="noopener noreferrer" className="sh-link mt-4 inline-flex items-center gap-2 text-sm font-semibold">
+                <MessageCircle size={16} /> Tirar dúvida sobre este produto no WhatsApp
+              </a>
+            )}
             {product.description && <p className="mt-8 max-w-prose border-t border-line pt-6 leading-relaxed text-muted">{product.description}</p>}
             {details.length > 0 && (
               <div className="mt-6 divide-y divide-line border-y border-line">

@@ -26,12 +26,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const { de, ate, prevDe, prevAte } = parseDashboardRange(sp);
   const supabase = await createClient();
 
-  const [cur, prev, prod, prodPrev] = await Promise.all([
+  const [cur, prev, prod, prodPrev, alerts] = await Promise.all([
     supabase.rpc("repair_dashboard", { p_from: de, p_to: ate }),
     supabase.rpc("repair_dashboard", { p_from: prevDe, p_to: prevAte }),
     getDashboard(supabase, de, ate),          // vendas de produtos (função já existente da loja, sem alterações)
     getDashboard(supabase, prevDe, prevAte),
+    supabase.rpc("repair_stock_alerts", { p_kind: "internal" }),   // componentes de uso interno a repor (0021)
   ]);
+  const partsToRestock = alerts.error ? null : ((alerts.data ?? []) as unknown[]).length;
   const r = (cur.data as RepairDashboard | null) ?? null;
   const rp = (prev.data as RepairDashboard | null) ?? null;
   const p = prod.data;
@@ -91,8 +93,9 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         <Kpi label="Tempo médio" value={`${String(r?.avg_days_to_complete ?? 0).replace(".", ",")} dias`} icon={Timer} sub="da abertura à conclusão" />
         <Kpi label="Serviços" value={formatBRL(servicesRev)} icon={Wrench} tone="good" delta={<Delta cur={servicesRev} prev={Number(rp?.services_revenue ?? 0)} />} sub="recebido no período" />
         <Kpi label="Produtos" value={formatBRL(productsRev)} icon={TrendingUp} tone="good" delta={<Delta cur={productsRev} prev={Number(pp?.revenue ?? 0)} />} sub="vendas líquidas" />
-        <Kpi label="Estoque baixo" value={String(r?.low_stock ?? 0)} icon={PackageMinus} tone="warn" href="/admin/estoque?aba=baixo" sub="peças e acessórios" />
-        <Kpi label="Esgotados" value={String(r?.out_of_stock ?? 0)} icon={PackageX} tone="bad" href="/admin/estoque?aba=esgotados" sub="sem estoque" />
+        {partsToRestock !== null && <Kpi label="Peças a repor" value={String(partsToRestock)} icon={Wrench} tone={partsToRestock > 0 ? "warn" : undefined} href="/admin/estoque?tipo=interno&nivel=baixo" sub="uso interno, no mínimo ou abaixo" />}
+        <Kpi label="Produtos com estoque baixo" value={String(r?.low_stock ?? 0)} icon={PackageMinus} tone="warn" href="/admin/estoque?nivel=baixo" sub="à venda" />
+        <Kpi label="Produtos esgotados" value={String(r?.out_of_stock ?? 0)} icon={PackageX} tone="bad" href="/admin/estoque?nivel=zerado" sub="à venda, sem estoque" />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">

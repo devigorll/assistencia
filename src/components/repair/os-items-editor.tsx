@@ -7,9 +7,9 @@ import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/security/errors";
 import { formatBRL } from "@/lib/format";
 import { parseMoney } from "@/lib/admin/products";
-import type { CatalogVariant } from "@/lib/admin/catalog";
 import { itemsEditable } from "@/lib/repair/status";
-import { ITEM_KIND_LABEL, type ItemKind, type OsDetail, type ServiceCatalogItem } from "@/lib/repair/types";
+import { ITEM_KIND_LABEL, type ItemKind, type OsDetail, type PartOption, type ServiceCatalogItem } from "@/lib/repair/types";
+import { filterParts } from "@/lib/repair/data";
 
 type Row = { key: string; kind: ItemKind; variant_id: string | null; description: string; quantity: string; unit_price: string; consumed: boolean };
 const num = (s: string) => { const n = parseMoney(s); return Number.isFinite(n) ? n : 0; };
@@ -17,7 +17,7 @@ const qtyOf = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : 0);
 const uid = () => crypto.randomUUID();
 
 /** Orçamento da OS: serviços, peças do estoque e itens avulsos. O total é recalculado no banco. */
-export function OsItemsEditor({ order, parts, services }: { order: OsDetail; parts: CatalogVariant[]; services: ServiceCatalogItem[] }) {
+export function OsItemsEditor({ order, parts, services }: { order: OsDetail; parts: PartOption[]; services: ServiceCatalogItem[] }) {
   const router = useRouter();
   const editable = itemsEditable(order.status);
   const [rows, setRows] = useState<Row[]>(order.service_order_items.map((i) => ({
@@ -25,16 +25,14 @@ export function OsItemsEditor({ order, parts, services }: { order: OsDetail; par
     unit_price: Number(i.unit_price).toFixed(2), consumed: i.stock_consumed,
   })));
   const [partQ, setPartQ] = useState("");
-  const [partId, setPartId] = useState("");
+  const [partKind, setPartKind] = useState<"internal" | "sale">(parts.some((p) => p.kind === "internal") ? "internal" : "sale");
   const [serviceId, setServiceId] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const stockOf = useMemo(() => new Map(parts.map((p) => [p.id, p.stock])), [parts]);
-  const filtered = useMemo(() => {
-    const t = partQ.trim().toLowerCase();
-    return parts.filter((p) => !t || p.label.toLowerCase().includes(t)).slice(0, 50);
-  }, [parts, partQ]);
+  const kindOf = useMemo(() => new Map(parts.map((p) => [p.id, p.kind])), [parts]);
+  const filtered = useMemo(() => filterParts(parts, partQ, partKind, 8), [parts, partQ, partKind]);
 
   const sub = rows.reduce((s, r) => s + qtyOf(r.quantity) * num(r.unit_price), 0);
   const upd = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -45,11 +43,11 @@ export function OsItemsEditor({ order, parts, services }: { order: OsDetail; par
     setRows((rs) => [...rs, { key: uid(), kind: "service", variant_id: null, description: s.name, quantity: "1", unit_price: Number(s.price).toFixed(2), consumed: false }]);
     setServiceId("");
   }
-  function addPart() {
-    const p = parts.find((x) => x.id === partId);
-    if (!p) return;
+  function addPart(p: PartOption) {
+    const existing = rows.find((r) => r.variant_id === p.id && !r.consumed);
+    if (existing) { upd(existing.key, { quantity: String(qtyOf(existing.quantity) + 1) }); setPartQ(""); return; }
     setRows((rs) => [...rs, { key: uid(), kind: "part", variant_id: p.id, description: p.label, quantity: "1", unit_price: Number(p.price).toFixed(2), consumed: false }]);
-    setPartId(""); setPartQ("");
+    setPartQ("");
   }
 
   async function save() {
@@ -97,6 +95,7 @@ export function OsItemsEditor({ order, parts, services }: { order: OsDetail; par
                 </div>
                 {r.kind === "part" && r.variant_id && (
                   <p className={`mt-1 text-xs ${short ? "font-semibold text-bad" : "text-muted"}`}>
+                    {kindOf.get(r.variant_id) === "internal" && !r.consumed && num(r.unit_price) === 0 ? "Componente interno: informe o valor cobrado da peça ou deixe 0 se já está incluído no serviço. " : ""}
                     {r.consumed ? "Peça já baixada do estoque." : stock === undefined ? "Peça do estoque." : short ? `Estoque insuficiente (${stock} un.). A conclusão da OS será bloqueada.` : `Em estoque: ${stock} un. A baixa acontece ao concluir o serviço.`}
                   </p>
                 )}
@@ -120,15 +119,31 @@ export function OsItemsEditor({ order, parts, services }: { order: OsDetail; par
             <button type="button" onClick={() => setRows((rs) => [...rs, { key: uid(), kind: "service", variant_id: null, description: "", quantity: "1", unit_price: "0.00", consumed: false }])} className="text-xs font-semibold text-accent underline-offset-4 hover:underline">+ Serviço avulso</button>
           </div>
           <div className="space-y-2 rounded-xl border border-line p-3">
-            <p className="flex items-center gap-1.5 text-sm font-bold text-ink"><Package size={15} /> Peça do estoque</p>
-            <input value={partQ} onChange={(e) => setPartQ(e.target.value)} placeholder="Buscar peça (ex.: tela A54)" aria-label="Buscar peça" className="adm-input" />
-            <div className="flex gap-2">
-              <select value={partId} onChange={(e) => setPartId(e.target.value)} aria-label="Peça do estoque" className="adm-input min-w-0 flex-1">
-                <option value="">{filtered.length ? "Escolha..." : "Nenhuma peça encontrada"}</option>
-                {filtered.map((p) => <option key={p.id} value={p.id}>{p.label} · {p.stock} un.</option>)}
-              </select>
-              <button type="button" disabled={!partId} onClick={addPart} aria-label="Adicionar peça" className="adm-btn shrink-0"><Plus size={15} /></button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-ink"><Package size={15} /> Peça do estoque</p>
+              <div role="tablist" aria-label="Tipo de peça" className="flex gap-1 rounded-lg bg-surface-2 p-0.5 text-xs font-semibold">
+                {([["internal", "Uso interno"], ["sale", "Produtos"]] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={partKind === k} onClick={() => setPartKind(k)}
+                    className={`rounded-md px-2.5 py-1.5 transition ${partKind === k ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>{l}</button>
+                ))}
+              </div>
             </div>
+            <input value={partQ} onChange={(e) => setPartQ(e.target.value)} placeholder="Buscar por nome ou modelo (ex.: tela A54)" aria-label="Buscar peça" className="adm-input" />
+            <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line" aria-label="Peças encontradas">
+              {filtered.length === 0 && <li className="p-3 text-sm text-muted">{partKind === "internal" ? "Nenhum componente encontrado. Cadastre em Estoque → Uso interno." : "Nenhum produto encontrado."}</li>}
+              {filtered.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => addPart(p)} className="flex w-full items-center gap-3 p-2.5 text-left transition hover:bg-surface-2 active:bg-surface-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{p.label}</span>
+                      {p.compatibility && <span className="block truncate text-xs text-muted">Compatível: {p.compatibility}</span>}
+                    </span>
+                    <span className={`shrink-0 text-xs font-bold ${p.stock > 0 ? "text-muted" : "text-bad"}`}>{p.stock} un.</span>
+                    <Plus size={16} className="shrink-0 text-accent" />
+                  </button>
+                </li>
+              ))}
+            </ul>
             <button type="button" onClick={() => setRows((rs) => [...rs, { key: uid(), kind: "other", variant_id: null, description: "", quantity: "1", unit_price: "0.00", consumed: false }])} className="text-xs font-semibold text-accent underline-offset-4 hover:underline">+ Item avulso (sem estoque)</button>
           </div>
         </div>

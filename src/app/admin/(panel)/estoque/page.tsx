@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ImageOff, Plus } from "lucide-react";
+import { ImageOff, Plus, Settings2 } from "lucide-react";
 import { OFFICE_ROLES, requireRole } from "@/lib/auth/require-staff";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL } from "@/lib/format";
@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/admin/page-header";
 import { ProductActions } from "@/components/admin/product-actions";
 import { BadgeRulesForm, type BadgeRules } from "@/components/admin/badge-rules-form";
 import { CollapsibleSection } from "@/components/admin/collapsible-section";
+import { InternalStock } from "@/components/admin/stock/internal-stock";
+import { loadCategoriesByKind, loadInternalIds } from "@/lib/admin/stock";
 import { BADGE_LABEL, PRODUCT_SELECT, STATUS_LABEL, statusOf, stockInfo, variantLabel, type AdminProduct } from "@/lib/admin/products";
 
 export const dynamic = "force-dynamic";
@@ -24,16 +26,42 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const profile = await requireRole(OFFICE_ROLES);
   const isAdmin = profile.role === "admin";
+  const canManageCategories = profile.role === "admin" || profile.role === "manager";
+  const tipo = sp.tipo === "interno" ? "interno" : "venda";
+
+  // Duas abas independentes no mesmo módulo: produtos para venda × componentes de uso interno
+  const kindTabs = (
+    <nav aria-label="Tipo de estoque" className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 sm:inline-grid sm:w-auto">
+      {([["venda", "Produtos para venda", "/admin/estoque"], ["interno", "Uso interno (peças)", "/admin/estoque?tipo=interno"]] as const).map(([k, l, h]) => (
+        <Link key={k} href={h} aria-current={tipo === k ? "page" : undefined}
+          className={`rounded-xl px-4 py-2.5 text-center text-sm font-semibold transition ${tipo === k ? "bg-accent text-accent-ink shadow-sm" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>{l}</Link>
+      ))}
+    </nav>
+  );
+
+  if (tipo === "interno") {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Estoque" subtitle="Componentes usados nos reparos: telas, baterias, conectores... Sem preço de venda; a baixa acontece ao concluir a OS."
+          actions={<Link href="/admin/estoque/interno/novo" className="adm-btn adm-btn-primary"><Plus size={18} /> Novo componente</Link>} />
+        {kindTabs}
+        <InternalStock sp={sp} canManageCategories={canManageCategories} />
+      </div>
+    );
+  }
+
   const supabase = await createClient();
 
-  const [{ data, error }, { data: cats }, badgesRes, { data: cfg }] = await Promise.all([
+  const [{ data, error }, { cats }, badgesRes, { data: cfg }, internalIds] = await Promise.all([
     supabase.from("products").select(PRODUCT_SELECT).order("created_at", { ascending: false }),
-    supabase.from("categories").select("id, name").order("position"),
+    loadCategoriesByKind(supabase, "sale"),
     supabase.rpc("get_product_badges", { p_store_id: profile.store_id }),
     supabase.from("store_settings").select("new_badge_days, bestseller_top_n, bestseller_min_units, bestseller_window_days").eq("store_id", profile.store_id).maybeSingle(),
+    loadInternalIds(supabase),
   ]);
 
-  const all = (data ?? []) as unknown as AdminProduct[];
+  // Esta aba mostra só produtos de venda (os de uso interno ficam na outra aba)
+  const all = ((data ?? []) as unknown as AdminProduct[]).filter((p) => !internalIds?.has(p.id));
   const badgeMap = new Map<string, string>();
   ((badgesRes.data ?? []) as { product_id: string; badge: string | null }[]).forEach((b) => { if (b.badge) badgeMap.set(b.product_id, b.badge); });
 
@@ -84,8 +112,12 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Controle de estoque" subtitle="Cadastre produtos, ajuste o estoque, troque fotos e controle o que aparece no site."
-        actions={<Link href="/admin/estoque/novo" className="adm-btn adm-btn-primary"><Plus size={18} /> Novo produto</Link>} />
+      <PageHeader title="Estoque" subtitle="Produtos vendidos ao cliente: preço, fotos, estoque e o que aparece no site."
+        actions={<>
+          {canManageCategories && <Link href="/admin/estoque/categorias" className="adm-btn"><Settings2 size={16} /> Categorias</Link>}
+          <Link href="/admin/estoque/novo" className="adm-btn adm-btn-primary"><Plus size={18} /> Novo produto</Link>
+        </>} />
+      {kindTabs}
 
       {error && <p role="alert" className="rounded-xl bg-bad/15 p-4 text-sm font-medium text-bad">Não foi possível carregar os produtos. Tente novamente; se persistir, confira se todas as migrações do banco foram aplicadas.</p>}
 
@@ -106,7 +138,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         {aba !== "todos" && <input type="hidden" name="aba" value={aba} />}
         <label className="col-span-2 text-xs font-medium text-muted lg:col-span-2">Buscar produto<input name="q" defaultValue={sp.q ?? ""} placeholder="Nome do produto" className="adm-input mt-1" /></label>
         <label className="text-xs font-medium text-muted">Categoria
-          <select name="cat" defaultValue={cat} className="adm-input mt-1"><option value="">Todas</option>{(cats ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <select name="cat" defaultValue={cat} className="adm-input mt-1"><option value="">Todas</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         </label>
         <label className="text-xs font-medium text-muted">Estoque
           <select name="nivel" defaultValue={nivel} className="adm-input mt-1"><option value="">Todos</option><option value="baixo">Baixo ou zerado</option><option value="zerado">Zerado</option></select>

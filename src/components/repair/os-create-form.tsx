@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/security/errors";
 import { escapeLike } from "@/lib/security/urls";
 import type { TeamMember } from "@/lib/repair/types";
+import { NoteFields } from "@/components/admin/note-fields";
 
 type Cust = { id: string; name: string; phone: string };
 type Dev = { id: string; brand: string; model: string; color: string | null };
@@ -148,16 +149,13 @@ export function OsCreateForm({ team }: { team: TeamMember[] }) {
         <h2 className="text-base font-bold text-ink">Atendimento</h2>
         <div>
           <label className={lbl}>Problema relatado pelo cliente
-            <textarea required minLength={3} maxLength={500} rows={3} value={f.problem} onChange={(e) => setF({ ...f, problem: e.target.value })} className="adm-input mt-1 !h-auto" />
+            <textarea required minLength={3} maxLength={500} rows={2} value={f.problem} onChange={(e) => setF({ ...f, problem: e.target.value })} className="adm-input mt-1 !h-auto" />
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
             {PROBLEMS.map((p) => <button key={p} type="button" className="adm-chip" onClick={() => setF({ ...f, problem: f.problem ? `${f.problem}; ${p.toLowerCase()}` : p })}>{p}</button>)}
           </div>
         </div>
-        <label className={lbl}>Detalhes do defeito / estado do aparelho <span className="font-normal">(opcional)</span>
-          <textarea maxLength={2000} rows={2} value={f.defect} onChange={(e) => setF({ ...f, defect: e.target.value })} className="adm-input mt-1 !h-auto" />
-        </label>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <label className={lbl}>Previsão de conclusão<input type="date" value={f.est} onChange={(e) => setF({ ...f, est: e.target.value })} className="adm-input mt-1" /></label>
           <label className={lbl}>Técnico responsável
             <select value={f.tech} onChange={(e) => setF({ ...f, tech: e.target.value })} className="adm-input mt-1">
@@ -167,9 +165,10 @@ export function OsCreateForm({ team }: { team: TeamMember[] }) {
           </label>
           <label className={lbl}>Garantia (dias)<input type="number" min={0} max={3650} value={f.warranty} onChange={(e) => setF({ ...f, warranty: e.target.value })} className="adm-input mt-1" /></label>
         </div>
-        <label className={lbl}>Observações internas <span className="font-normal">(opcional)</span>
-          <textarea maxLength={2000} rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} className="adm-input mt-1 !h-auto" />
-        </label>
+        <NoteFields defs={[
+          { key: "defect", label: "Estado do aparelho / defeito", value: f.defect, onChange: (v) => setF((x) => ({ ...x, defect: v })), maxLength: 2000, placeholder: "Ex.: tela trincada no canto, sem riscos na traseira" },
+          { key: "notes", label: "Observação interna", value: f.notes, onChange: (v) => setF((x) => ({ ...x, notes: v })), maxLength: 2000, hint: "Só a equipe vê." },
+        ]} />
       </section>
 
       {error && <p role="alert" className="rounded-xl bg-bad/15 p-3 text-sm font-semibold text-bad">{error}</p>}

@@ -17,6 +17,24 @@ export function normalizeWhatsApp(raw: string | null | undefined): string | null
   return digits.length <= 11 ? `55${digits}` : digits;
 }
 
+/**
+ * Link de conversa no WhatsApp (formato oficial https://wa.me/<DDI+DDD+número>?text=...).
+ * Aceita o número como estiver cadastrado ("(11) 98407-9841", "11984079841" ou "5511984079841").
+ */
+export function whatsappChatUrl(raw: string | null | undefined, text?: string): string | null {
+  const n = normalizeWhatsApp(raw);
+  if (!n || n.length > 15) return null;
+  return text ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : `https://wa.me/${n}`;
+}
+
+/** Mensagens prontas por contexto (o cliente pode editar antes de enviar). */
+export const waText = {
+  general: (store: string) => `Olá, ${store}! Vim pelo site e gostaria de atendimento.`,
+  budget: (store: string) => `Olá, ${store}! Gostaria de um orçamento para conserto do meu celular.`,
+  product: (store: string, product: string) => `Olá, ${store}! Tenho interesse no produto "${product}". Está disponível?`,
+  order: (store: string, code: string) => `Olá, ${store}! Quero falar sobre a minha ordem de serviço ${code}.`,
+};
+
 export function buildOrderMessage(o: OrderResult): string {
   const lines = o.items.map(
     (i, n) =>

@@ -8,7 +8,10 @@ export const dynamic = "force-dynamic";
 export default async function CustomizationPage() {
   const profile = await requireRole(OFFICE_ROLES);
   const supabase = await createClient();
-  const { data, error } = await supabase.from("categories").select("id, name, image_url, is_active").order("position");
+  // Só categorias de VENDA aparecem no site (as de uso interno ficam fora). Antes da 0021, todas.
+  let res = await supabase.from("categories").select("id, name, image_url, is_active").eq("stock_kind", "sale").order("position");
+  if (res.error) res = await supabase.from("categories").select("id, name, image_url, is_active").order("position");
+  const { data, error } = res;
 
   return (
     <SettingsSection slug="personalizacao">

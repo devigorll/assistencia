@@ -7,8 +7,7 @@ import { getStore } from "@/lib/catalog";
 import { extractToken } from "@/lib/repair/public";
 import { formatBRL } from "@/lib/format";
 import { fmtDateTime, fmtDay } from "@/lib/dates";
-import { normalizeWhatsApp } from "@/lib/whatsapp";
-import { whatsappHref } from "@/lib/security/urls";
+import { waText, whatsappChatUrl } from "@/lib/whatsapp";
 import { PROGRESS_STEPS, STATUS_CUSTOMER_TEXT, STATUS_LABEL, STATUS_SHORT, isServiceStatus, progressIndex, type ServiceStatus } from "@/lib/repair/status";
 import { BudgetActions } from "@/components/shop/budget-actions";
 
@@ -42,7 +41,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   if (!t || !isServiceStatus(t.status)) notFound();
 
   const store = await getStore();
-  const wa = whatsappHref(normalizeWhatsApp(store.whatsapp));
+  const wa = whatsappChatUrl(store.whatsapp, waText.order(store.name, t.code));
   const idx = progressIndex(t.status);
   const cancelled = t.status === "cancelled";
 
@@ -113,7 +112,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       )}
 
       <div className="flex flex-wrap gap-2 pb-2">
-        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="sh-btn sh-btn-outline"><MessageCircle size={16} /> Falar com a assistência</a>}
+        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="sh-btn sh-btn-outline"><MessageCircle size={16} /> Falar sobre esta OS</a>}
         <Link href="/" className="sh-btn sh-btn-outline">Voltar ao site</Link>
       </div>
     </div>
