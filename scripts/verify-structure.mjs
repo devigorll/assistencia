@@ -62,6 +62,9 @@ const checks = [
   ["src/app/(public)/acompanhar/[token]/page.tsx", "TrackingPage", "deve ser o acompanhamento da OS"],
   ["src/components/repair/os-actions.tsx", "OsActions", "deve conter as ações de status da OS"],
   ["supabase/migrations/0019_service_orders_functions.sql", "repair_transition_service_order", "deve conter as funções do módulo de OS"],
+  ["supabase/migrations/0020_multi_store_members.sql", "store_members", "deve conter os vínculos usuário-empresa"],
+  ["src/lib/supabase/store-headers.ts", "x-store-slug", "deve enviar a empresa deste deploy ao banco"],
+  ["src/lib/auth/require-staff.ts", "my_staff_context", "deve ler o vínculo com a empresa deste deploy"],
 ];
 const forbidden = ["src/app/(panel)", "src/components/admin/(panel)"];
 

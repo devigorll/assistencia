@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning data-store-slug={process.env.STORE_SLUG || undefined}>
       <body className={`${font.variable} font-sans antialiased bg-white text-[#0a1022] dark:bg-[#060a16] dark:text-[#e8eefc]`}>
         <ThemeProvider>{children}</ThemeProvider>
       </body>

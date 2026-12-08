@@ -17,7 +17,8 @@ e acrescenta as do módulo de assistência. Nada aqui garante invulnerabilidade;
 | Build | `prebuild` falha se aparecer tabela sem RLS, função `SECURITY DEFINER` sem `search_path`/`revoke`, segredo no código, escrita direta em tabela protegida ou página do painel sem guarda (`security-check` + `sql-lint`) |
 
 ## Checklist
-- [ ] Migrations 0016–0019 aplicadas; `repair_audit.sql` conforme o esperado; `repair_security_test.sql` → TUDO OK
+- [ ] Migrations 0016–0020 aplicadas; `repair_audit.sql` conforme o esperado; `repair_security_test.sql` e `multi_store_test.sql` → TUDO OK
+- [ ] Revisar periodicamente `select * from public.platform_list_members();` (quem é admin de cada empresa)
 - [ ] Loja de roupas com `STORE_SLUG` na Vercel (antes de criar a assistência)
 - [ ] Vercel da assistência só com as variáveis públicas (sem `service_role`)
 - [ ] Contas da assistência com e-mails próprios; MFA ativado para administradores (Configurações → Segurança)

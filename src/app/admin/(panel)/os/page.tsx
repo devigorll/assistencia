@@ -26,7 +26,7 @@ export default async function ServiceOrdersPage({ searchParams }: { searchParams
   const profile = await requireStaff();
   const f = parseOsFilters(await searchParams);
   const supabase = await createClient();
-  const [{ rows, error }, team] = await Promise.all([listServiceOrders(supabase, f), loadTeam(supabase)]);
+  const [{ rows, error }, team] = await Promise.all([listServiceOrders(supabase, f), loadTeam(supabase, profile.store_id)]);
   const techs = team.filter((t) => ["technician", "admin", "manager"].includes(t.role));
   const techName = new Map(team.map((t) => [t.id, t.full_name]));
   const today = todayISO();

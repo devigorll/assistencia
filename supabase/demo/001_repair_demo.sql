@@ -79,7 +79,7 @@ begin
     select id into v_uid from auth.users where lower(email) = lower(trim(v_admin_email));
     if v_uid is null then raise exception 'Usuário "%" não encontrado. Crie-o antes em Authentication > Users (Auto Confirm).', v_admin_email; end if;
     if exists (select 1 from public.profiles where id = v_uid) then
-      raise exception 'O usuário "%" já pertence a outra empresa (uma conta = uma empresa). Use um e-mail exclusivo para a demonstração.', v_admin_email;
+      raise exception 'O usuário "%" já tem uma empresa principal. Deixe v_admin_email vazio e, depois deste script, dê acesso à demonstração sem mexer na empresa principal: select public.platform_add_member(''ligado-demo'', ''%'', ''admin'');', v_admin_email, v_admin_email;
     end if;
   end if;
 

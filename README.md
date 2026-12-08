@@ -19,8 +19,8 @@ Stack: Next.js 15 (App Router) · React 19 · Tailwind 4 · Supabase (Postgres, 
 |---|---|---|
 | 1 | Supabase | **Backup** do banco (Database → Backups) |
 | 2 | Vercel (projeto da **loja de roupas**) | Variável `STORE_SLUG=<slug da loja>` + **Redeploy** (ver seção 3, passo 0) |
-| 3 | Supabase → SQL Editor | Rodar as migrations **0016 → 0019** (nesta ordem, uma por vez) |
-| 4 | Supabase → Authentication | Criar o(s) usuário(s) da assistência (e-mail **diferente** do da loja) |
+| 3 | Supabase → SQL Editor | Rodar as migrations **0016 → 0020** (nesta ordem, uma por vez) |
+| 4 | Supabase → Authentication | Criar o(s) usuário(s) da assistência (o mesmo e-mail pode estar em várias empresas: ver `docs/MULTIEMPRESA.md`) |
 | 5 | Supabase → SQL Editor | Criar a assistência: demonstração **ou** empresa real (seção 3, passo 3) |
 | 6 | GitHub + Vercel | Novo repositório e **novo projeto Vercel** com as variáveis da seção 2 |
 | 7 | Supabase → SQL Editor | Rodar `supabase/tests/repair_security_test.sql` → `RESULTADO: TUDO OK` |
@@ -52,9 +52,11 @@ ela continua funcionando de qualquer jeito, mas a variável não faz mal.
 2. `supabase/migrations/0017_roles_and_stock_types.sql` — papel `technician` e movimentação `service_use` (rode **sozinha**).
 3. `supabase/migrations/0018_service_orders_tables.sql` — tabelas, RLS e auditoria da assistência.
 4. `supabase/migrations/0019_service_orders_functions.sql` — regras de negócio (funções do banco).
+5. `supabase/migrations/0020_multi_store_members.sql` — um mesmo login em várias empresas, com papel por empresa (`docs/MULTIEMPRESA.md`).
 
 **Passo 2 — usuários.** Authentication → Users → *Add user* → *Create new user* (marque *Auto Confirm*).
-Uma conta pertence a **uma** empresa: use e-mails diferentes dos da loja.
+Com a 0020, o mesmo e-mail pode ser membro de várias empresas (ex.: você como admin da loja e da assistência):
+`select public.platform_add_member('ligado-demo', 'voce@exemplo.com', 'admin');` — detalhes em `docs/MULTIEMPRESA.md`.
 
 **Passo 3 — criar a assistência.**
 - *Demonstração* (recomendado para conhecer): abra `supabase/demo/001_repair_demo.sql`, marque
@@ -64,15 +66,15 @@ Uma conta pertence a **uma** empresa: use e-mails diferentes dos da loja.
 - *Empresa real*:
   ```sql
   select public.platform_create_repair_store('Nome da Assistência', 'slug-da-assistencia', 'dono@email.com', 'Nome do Dono');
-  -- outros membros: 'admin' | 'manager' | 'staff' | 'technician'
-  select public.platform_assign_user('slug-da-assistencia', 'tecnico@email.com', 'Nome do Técnico', 'technician');
+  -- outros membros: 'admin' | 'manager' | 'staff' | 'technician' (não altera as outras empresas do usuário)
+  select public.platform_add_member('slug-da-assistencia', 'tecnico@email.com', 'technician', 'Nome do Técnico');
   ```
   Depois cadastre serviços, produtos e o código de autorização pelo painel.
 
 **Passo 4 — conferir.** `supabase/tests/repair_audit.sql` (somente leitura) e
-`supabase/tests/repair_security_test.sql` (informe os UUIDs; termina com `RESULTADO: TUDO OK` e não grava nada).
+`supabase/tests/repair_security_test.sql` e `supabase/tests/multi_store_test.sql` (informe os UUIDs; terminam com `RESULTADO: TUDO OK` e não gravam nada).
 
-**Desfazer:** `supabase/rollback/0016_0019_rollback.sql` (⚠ apaga os dados da assistência; não toca na loja).
+**Desfazer:** `supabase/rollback/0020_rollback.sql` (só os vínculos multiempresa) · `supabase/rollback/0016_0019_rollback.sql` (⚠ apaga os dados da assistência; não toca na loja).
 
 ## 4. GitHub e Vercel
 
@@ -103,4 +105,5 @@ npm audit --omit=dev
 - `docs/IDENTIDADE-VISUAL.md` — marca, paleta, tipografia e componentes.
 - `docs/BANCO-DE-DADOS.md` — tabelas, relacionamentos, RLS, funções e o que foi reaproveitado da loja.
 - `docs/SEGURANCA.md` — medidas de segurança e checklist.
+- `docs/MULTIEMPRESA.md` — mesmo login em várias empresas: como dar, mudar e tirar acesso.
 - `docs/PATCH-LOJA-SEGMENTO.md` — ajuste opcional (3 linhas) recomendado no painel da loja de roupas.

@@ -11,7 +11,7 @@ export default async function AccessDeniedPage() {
   if (status.state === "ok") redirect("/admin");
 
   const reasons = {
-    "no-profile": "Seu login existe, mas ele ainda não foi cadastrado como membro da equipe (falta a linha em “profiles”).",
+    "no-profile": "Seu login existe, mas não é membro da equipe desta empresa. Peça ao responsável pela plataforma para incluí-lo (platform_add_member).",
     inactive: "Seu usuário está desativado. Peça a um administrador para reativá-lo.",
     "store-suspended": "A loja associada a esta conta está suspensa. Entre em contato com o suporte da plataforma.",
     "wrong-app": "Esta conta pertence a outro aplicativo da plataforma e não tem acesso a este painel.",

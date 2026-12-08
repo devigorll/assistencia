@@ -6,7 +6,7 @@
 2. **Segmento + módulos.** `stores.segment` (`apparel` | `phone_repair`) e `store_modules` (quais recursos a empresa usa).
    As políticas e funções da assistência exigem o módulo (`store_has_module`): mesmo um administrador da loja de roupas
    recebe "recurso não habilitado" se chamar uma função de OS.
-3. **Migrations só aditivas** (0016–0019). Nenhuma tabela, coluna, função ou dado da loja é removido ou reescrito.
+3. **Migrations só aditivas** (0016–0020). Nenhuma tabela, coluna, função ou dado da loja é removido ou reescrito.
 4. **Nomes por domínio**: `customers`, `devices`, `service_*`; políticas com prefixo `repair_`; funções `repair_*`.
 
 ## Migrations
@@ -16,11 +16,13 @@
 | 0017 | Enum `app_role` + `technician`; enum `stock_movement_type` + `service_use` | Nenhum |
 | 0018 | Tabelas `customers`, `devices`, `service_orders`, `service_order_items`, `service_order_events`, `service_order_payments`, `service_catalog`; RLS; auditoria; realtime da OS; coluna opcional `stock_movements.service_order_id` | Nenhum funcional. A auditoria passa a ocultar valores de telefone/e-mail/documento (vale para as duas aplicações) |
 | 0019 | Funções da OS (abrir, editar, orçamento, aprovação, status, pagamentos, estorno, solicitação pública, acompanhamento, dashboard) | Nenhum |
+| 0020 | `store_members` (um login em várias empresas, papel por empresa); `current_store_id`/`is_admin`/`current_staff_role` passam a considerar a empresa pedida pelo aplicativo (cabeçalho `x-store-slug`, exige vínculo ativo); funções `platform_add_member`, `platform_remove_member`, `platform_set_primary_store`, `platform_list_members`; `platform_assign_user` deixa de tirar o usuário das outras empresas | Nenhum para quem não envia o cabeçalho: sem cabeçalho vale a empresa principal, exatamente como antes. Detalhes em `docs/MULTIEMPRESA.md` |
 
 ## Relacionamentos (todas as chaves são compostas `(id, store_id)`)
 ```
 business_segments ──< stores ──< store_modules
-                        ├──< profiles (admin · manager · staff · technician)
+                        ├──< store_members (login × empresa: admin · manager · staff · technician)
+                        ├──< profiles (empresa PRINCIPAL do login)
                         ├──< customers ──< devices ──┐
                         │        └─────────────────────┴──< service_orders ──┬──< service_order_items ──> product_variants (peça)
                         │                                       │            ├──< service_order_events

@@ -66,9 +66,10 @@ export async function getServiceOrder(supabase: SupabaseClient, id: string) {
   return { order: o, error: null };
 }
 
-export async function loadTeam(supabase: SupabaseClient): Promise<TeamMember[]> {
-  const { data } = await supabase.from("profiles").select("id, full_name, role").eq("is_active", true).order("full_name");
-  return (data ?? []) as TeamMember[];
+export async function loadTeam(supabase: SupabaseClient, storeId: string): Promise<TeamMember[]> {
+  // Equipe = membros ativos da empresa atual (inclui quem tem outra empresa como principal)
+  const { data } = await supabase.from("store_members").select("user_id, full_name, role").eq("store_id", storeId).eq("is_active", true).order("full_name");
+  return ((data ?? []) as { user_id: string; full_name: string; role: string }[]).map((m) => ({ id: m.user_id, full_name: m.full_name, role: m.role }));
 }
 
 export async function loadPaymentMethods(supabase: SupabaseClient): Promise<PaymentMethod[]> {

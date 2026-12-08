@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const TONE: Record<string, string> = { INSERT: "bg-good/15 text-good", UPDATE: "bg-surface-2 text-ink", DELETE: "bg-bad/15 text-bad" };
 
 export default async function AuditPage() {
-  await requireAdmin(); // o banco também só devolve estas linhas para administradores (RLS)
+  const profile = await requireAdmin(); // o banco também só devolve estas linhas para administradores (RLS)
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("audit_log")
@@ -21,8 +21,8 @@ export default async function AuditPage() {
   const ids = [...new Set(rows.map((r) => r.actor).filter(Boolean))] as string[];
   const names = new Map<string, string>();
   if (ids.length) {
-    const { data: ps } = await supabase.from("profiles").select("id, full_name").in("id", ids);
-    (ps ?? []).forEach((p) => names.set(p.id, p.full_name));
+    const { data: ps } = await supabase.from("store_members").select("user_id, full_name").eq("store_id", profile.store_id).in("user_id", ids);
+    (ps ?? []).forEach((p) => names.set(p.user_id, p.full_name));
   }
 
   return (

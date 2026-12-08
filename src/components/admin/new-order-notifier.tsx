@@ -15,20 +15,41 @@ export function NewOrderNotifier() {
 
   useEffect(() => {
     const supabase = createClient();
+    const seen = new Set<string>();
     const channel = supabase
       .channel("admin-new-orders")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
         const o = payload.new as NewOrder;
-        if (o.source !== "admin") setToast({ code: o.code, customer_name: o.customer_name, href: "/admin/possiveis-vendas", title: "Você recebeu um novo pedido!", cta: "Ver pedidos da loja" }); // pedido criado no painel não é "novo pedido de cliente"
+        if (o.source !== "admin" && !seen.has(o.code)) { seen.add(o.code); setToast({ code: o.code, customer_name: o.customer_name, href: "/admin/possiveis-vendas", title: "Você recebeu um novo pedido!", cta: "Ver pedidos da loja" }); } // pedido criado no painel não é "novo pedido de cliente"
         router.refresh(); // atualiza o contador do menu e as listas
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "service_orders" }, (payload) => {
         const o = payload.new as { code: string; source?: string };
-        if (o.source === "site") setToast({ code: o.code, customer_name: "Solicitação pelo site", href: "/admin/os?status=awaiting_evaluation", title: "Nova solicitação de serviço!", cta: "Ver ordens de serviço" });
+        if (o.source === "site" && !seen.has(o.code)) { seen.add(o.code); setToast({ code: o.code, customer_name: "Solicitação pelo site", href: "/admin/os?status=awaiting_evaluation", title: "Nova solicitação de serviço!", cta: "Ver ordens de serviço" }); }
         router.refresh();
       })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+
+    // Plano B a cada 45 s: o tempo real avalia o acesso pela empresa PRINCIPAL do login. Quem é membro de várias
+    // empresas e está numa que não é a principal não recebe o aviso em tempo real; a consulta abaixo usa a empresa
+    // deste painel (cabeçalho conferido no banco) e mostra o mesmo aviso. Avisos repetidos são ignorados.
+    let since = new Date().toISOString();
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const now = new Date().toISOString();
+      const [os, ord] = await Promise.all([
+        supabase.from("service_orders").select("code, source").eq("source", "site").gt("created_at", since).order("created_at", { ascending: false }).limit(1),
+        supabase.from("orders").select("code, customer_name, source").neq("source", "admin").gt("created_at", since).order("created_at", { ascending: false }).limit(1),
+      ]);
+      since = now;
+      const o = os.data?.[0] as { code: string } | undefined;
+      const d = ord.data?.[0] as { code: string; customer_name: string } | undefined;
+      if (o && !seen.has(o.code)) { seen.add(o.code); setToast({ code: o.code, customer_name: "Solicitação pelo site", href: "/admin/os?status=awaiting_evaluation", title: "Nova solicitação de serviço!", cta: "Ver ordens de serviço" }); }
+      else if (d && !seen.has(d.code)) { seen.add(d.code); setToast({ code: d.code, customer_name: d.customer_name, href: "/admin/possiveis-vendas", title: "Você recebeu um novo pedido!", cta: "Ver pedidos da loja" }); }
+      if (o || d) router.refresh();
+    }, 45000);
+
+    return () => { clearInterval(timer); supabase.removeChannel(channel); };
   }, [router]);
 
   useEffect(() => {

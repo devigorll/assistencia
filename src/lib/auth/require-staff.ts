@@ -21,7 +21,7 @@ export type StaffStatus =
 
 /**
  * Descobre, NO SERVIDOR, se o usuário logado é da equipe. Nunca confia só no middleware nem em nada vindo do navegador:
- * o usuário é validado no Auth (getUser) e o papel vem da tabela profiles (RLS), não de user_metadata.
+ * o usuário é validado no Auth (getUser) e o papel vem do vínculo com a empresa (store_members, conferido no banco), não de user_metadata.
  * Cacheado por requisição: layout e página compartilham o mesmo resultado sem repetir consultas.
  */
 export const getStaffStatus = cache(async (): Promise<StaffStatus> => {
@@ -35,25 +35,43 @@ export const getStaffStatus = cache(async (): Promise<StaffStatus> => {
   const hasVerifiedFactor = (user.factors ?? []).some((f) => f.status === "verified");
   if (hasVerifiedFactor && aal?.currentLevel !== "aal2") return { state: "mfa-required", user };
 
+  // Vínculo do usuário com a empresa DESTE deploy (o banco resolve pelo cabeçalho x-store-slug e confere store_members).
+  // Um mesmo login pode ser membro de várias empresas, com papel diferente em cada uma.
+  const { data, error } = await supabase.rpc("my_staff_context");
+  // Banco ainda sem a migration 0020: usa o perfil (uma empresa por login), como nas versões anteriores
+  if (error?.code === "PGRST202") return legacyStatus(supabase, user);
+  if (error) {
+    console.error("[auth] falha ao ler o vínculo:", error.code, error.message); // detalhe só no log do servidor
+    return { state: "error", user };
+  }
+  const ctx = (data ?? {}) as { state?: string; id?: string; store_id?: string; role?: StaffRole; full_name?: string; segment?: string };
+  if (ctx.state === "no-profile") return { state: "no-profile", user };
+  if (ctx.state === "inactive") return { state: "inactive", user };
+  if (ctx.state === "store-suspended") return { state: "store-suspended", user };
+  if (ctx.state !== "ok" || !ctx.store_id || !ctx.role) return { state: "error", user };
+  // Empresa de outro segmento (ex.: loja de roupas) tentando entrar neste aplicativo
+  if (ctx.segment !== APP_SEGMENT) return { state: "wrong-app", user };
+  return { state: "ok", user, profile: { id: user.id, full_name: ctx.full_name ?? "", role: ctx.role, store_id: ctx.store_id } };
+});
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+async function legacyStatus(supabase: ServerClient, user: User): Promise<StaffStatus> {
   const { data: profile, error } = await supabase
     .from("profiles")
     .select("id, full_name, role, is_active, store_id, stores(is_active, segment)")
     .eq("id", user.id)
     .maybeSingle();
-
   if (error) {
-    console.error("[auth] falha ao ler o perfil:", error.code, error.message); // detalhe só no log do servidor
+    console.error("[auth] falha ao ler o perfil:", error.code, error.message);
     return { state: "error", user };
   }
   if (!profile) return { state: "no-profile", user };
   if (!profile.is_active) return { state: "inactive", user };
-  // A loja do usuário foi suspensa pela plataforma: o painel fica bloqueado (os dados continuam guardados)
   const store = (profile as unknown as { stores: { is_active: boolean; segment: string } | null }).stores;
   if (store && store.is_active === false) return { state: "store-suspended", user };
-  // Conta de uma empresa de outro segmento (ex.: loja de roupas) tentando entrar neste aplicativo
   if (store && store.segment !== APP_SEGMENT) return { state: "wrong-app", user };
   return { state: "ok", user, profile: { id: profile.id, full_name: profile.full_name, role: profile.role, store_id: profile.store_id } as StaffProfile };
-});
+}
 
 /** Use no começo de TODA página/ação do painel (o layout sozinho não é reexecutado em navegações internas). */
 export async function requireStaff(): Promise<StaffProfile> {

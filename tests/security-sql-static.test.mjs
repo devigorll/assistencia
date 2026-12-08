@@ -7,13 +7,15 @@ const dir = new URL("../supabase/migrations/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 const sql = (f) => readFileSync(new URL(f, dir), "utf8").replace(/\r\n/g, "\n");
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const all = files.map(sql).join("\n");
+// 0016–0019: módulo da assistência (não pode tocar em funções/políticas da loja). 0020: vínculos multiempresa (testada à parte).
+const repairFiles = files.filter((f) => f < "0020");
+const all = repairFiles.map(sql).join("\n");
 const noComments = all.replace(/--[^\n]*/g, "");
 
 const NEW_TABLES = ["business_segments", "store_modules", "store_sequences", "customers", "devices", "service_orders", "service_order_items", "service_order_events", "service_order_payments", "service_catalog"];
 
 test("migrations são incrementais e numeradas depois da 0015 da loja", () => {
-  assert.deepEqual(files.map((f) => f.slice(0, 4)), ["0016", "0017", "0018", "0019"]);
+  assert.deepEqual(files.map((f) => f.slice(0, 4)), ["0016", "0017", "0018", "0019", "0020"]);
 });
 
 test("NÃO prejudica a loja de roupas: nada é apagado e só 2 tabelas existentes recebem colunas novas", () => {
@@ -95,11 +97,64 @@ test("demonstração: empresa separada e marcada; remoção só apaga empresa de
   const demo = read("supabase/demo/001_repair_demo.sql");
   assert.match(demo, /platform_create_repair_store\([^;]*,\s*true\)/, "cria com p_demo = true");
   assert.match(demo, /v_loja_ja_tem_store_slug boolean := false/, "PASSO 0 exige confirmação explícita");
-  assert.match(demo, /já pertence a outra empresa/, "não move a conta do dono da loja para a demonstração");
+  assert.match(demo, /já tem uma empresa principal/, "não muda a empresa principal do dono da loja para a demonstração");
   assert.ok(!/\b(update|delete from)\s+public\.(products|orders|sales|product_variants|customers)\b[^;]*where[^;]*store_id\s*<>/i.test(demo));
   const rm = read("supabase/demo/002_remove_repair_demo.sql");
   assert.match(rm, /where slug = v_slug and is_demo/);
   assert.match(rm, /NÃO está marcada como demonstração/);
   const rb = read("supabase/rollback/0016_0019_rollback.sql");
   assert.match(rb, /DESTRUTIVO/); assert.ok(!/drop table[^;]*\b(products|orders|sales|product_variants)\b/i.test(rb));
+});
+
+// ---------------------------------------------------------------------------------------------
+// 0020 — um usuário em várias empresas
+// ---------------------------------------------------------------------------------------------
+const m20 = sql("0020_multi_store_members.sql");
+const m20nc = m20.replace(/--[^\n]*/g, "");
+const fnBody = (name) => m20nc.slice(m20nc.indexOf(`function public.${name}`), m20nc.indexOf("$$;", m20nc.indexOf(`function public.${name}`)));
+
+test("0020: aditiva — nada da loja é apagado; vínculos criados a partir dos perfis existentes", () => {
+  assert.ok(!/\btruncate\b|drop\s+table|drop\s+column|delete\s+from/i.test(m20nc), "sem remoção de dados");
+  const alters = new Set([...m20nc.matchAll(/alter\s+table\s+(?:if exists\s+)?public\.(\w+)/gi)].map((m) => m[1]));
+  assert.deepEqual([...alters], ["store_members"]);
+  assert.match(m20nc, /insert into public\.store_members[\s\S]{0,200}from public\.profiles p[\s\S]{0,80}on conflict \(user_id, store_id\) do nothing/);
+});
+
+test("0020: vínculo só muda pelo SQL Editor; API só lê (própria linha ou equipe da empresa atual)", () => {
+  assert.match(m20nc, /alter table public\.store_members enable row level security/);
+  assert.match(m20nc, /revoke all on public\.store_members from anon, authenticated;\s*grant select on public\.store_members to authenticated;/);
+  const writes = [...m20nc.matchAll(/create policy (\w+) on public\.store_members for (all|insert|update|delete)/gi)];
+  assert.equal(writes.length, 0, "sem política de escrita");
+  for (const f of ["platform_add_member", "platform_remove_member", "platform_set_primary_store", "platform_list_members", "platform_assign_user"]) {
+    assert.match(fnBody(f), /if auth\.uid\(\) is not null then raise exception/, `${f} precisa recusar usuário logado`);
+    assert.match(m20nc, new RegExp(`revoke all on function public\\.${f}\\([^)]*\\) from public, anon, authenticated`), `${f} sem revoke`);
+  }
+});
+
+test("0020: o cabeçalho só escolhe entre empresas do próprio usuário (exige vínculo ativo, sem cair para outra)", () => {
+  const cm = fnBody("current_membership");
+  assert.match(cm, /m\.user_id = auth\.uid\(\) and m\.store_id = v_hint and m\.is_active and s\.is_active/);
+  assert.match(cm, /if v_hint is null then[\s\S]*from public\.profiles p/, "sem cabeçalho = comportamento anterior");
+  assert.match(fnBody("current_store_id"), /current_membership\(\)\)\.store_id/);
+  assert.match(fnBody("is_admin"), /current_membership\(\)\)\.role = 'admin'/);
+  for (const f of ["request_store_hint", "current_membership", "is_store_member", "sync_member_from_profile", "sync_profile_from_member"]) {
+    assert.match(m20nc, new RegExp(`revoke all on function public\\.${f}\\([^)]*\\) from public, anon, authenticated`), `${f} deve ser interna`);
+  }
+  assert.match(m20nc, /grant execute on function public\.my_staff_context\(\) to authenticated/);
+  assert.ok(!/grant[^;]*to[^;]*\banon\b/i.test(m20nc), "nada liberado a visitantes");
+});
+
+test("0020: definer com search_path; técnico da OS precisa ser membro ativo; sincronia sem recursão", () => {
+  const defs = [...m20nc.matchAll(/create or replace function public\.(\w+)\s*\(([\s\S]*?)\)\s*(returns[\s\S]*?|language[\s\S]*?)\bas \$/gi)];
+  assert.ok(defs.length >= 16, `funções: ${defs.length}`);
+  for (const [, name, , head] of defs) if (/security definer/i.test(head)) assert.match(head, /set search_path/i, name);
+  assert.equal((m20nc.match(/public\.is_store_member\(v_tech, v_store\)/g) ?? []).length, 2);
+  assert.ok(!/from public\.profiles where id = v_tech/.test(m20nc));
+  assert.equal((m20nc.match(/pg_trigger_depth\(\) > 1/g) ?? []).length, 2);
+});
+
+test("0020: rollback e teste no banco existem", () => {
+  assert.match(read("supabase/rollback/0020_rollback.sql"), /drop table if exists public\.store_members/);
+  const t = read("supabase/tests/multi_store_test.sql");
+  for (const k of ["x-store-slug", "RESULTADO: TUDO OK", "E1 usuário da assistência entrou na loja pelo cabeçalho"]) assert.ok(t.includes(k), k);
 });

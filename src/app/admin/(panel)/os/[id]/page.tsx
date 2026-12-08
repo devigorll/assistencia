@@ -26,7 +26,7 @@ export default async function ServiceOrderDetailPage({ params }: { params: Promi
 
   const technician = profile.role === "technician";
   const [team, methods, services, { catalog }] = await Promise.all([
-    loadTeam(supabase), loadPaymentMethods(supabase), loadServiceCatalog(supabase, true), loadCatalog(supabase),
+    loadTeam(supabase, profile.store_id), loadPaymentMethods(supabase), loadServiceCatalog(supabase, true), loadCatalog(supabase),
   ]);
   const techs = team.filter((t) => ["technician", "admin", "manager"].includes(t.role));
   const names = Object.fromEntries(team.map((t) => [t.id, t.full_name]));

@@ -7,9 +7,9 @@ import { OsCreateForm } from "@/components/repair/os-create-form";
 export const dynamic = "force-dynamic";
 
 export default async function NewServiceOrderPage() {
-  await requireRole(["admin", "manager", "staff"]);
+  const profile = await requireRole(["admin", "manager", "staff"]);
   const supabase = await createClient();
-  const team = await loadTeam(supabase);
+  const team = await loadTeam(supabase, profile.store_id);
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader title="Nova ordem de serviço" subtitle="Cadastre o cliente, o aparelho e o problema relatado." />

@@ -6,7 +6,7 @@ export type AuditRow = {
 
 export const AUDIT_TABLE: Record<string, string> = {
   products: "Produto", product_variants: "Variação", categories: "Categoria", payment_methods: "Forma de pagamento",
-  profiles: "Usuário", store_settings: "Configurações da loja", store_security: "Código de autorização",
+  profiles: "Usuário", store_members: "Acesso à empresa", store_settings: "Configurações da loja", store_security: "Código de autorização",
   customers: "Cliente", service_orders: "Ordem de serviço", service_catalog: "Serviço do catálogo",
 };
 export const AUDIT_ACTION: Record<string, string> = { INSERT: "Criou", UPDATE: "Alterou", DELETE: "Excluiu" };
