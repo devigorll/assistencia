@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Imagem padrão da loja">
+  <defs>
+    <pattern id="h" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="28" stroke="#fff" stroke-opacity=".055" stroke-width="2"/></pattern>
+  </defs>
+  <rect width="800" height="1000" fill="#0d0d0d"/>
+  <rect width="800" height="1000" fill="url(#h)"/>
+  <path d="M400 230 710 770H90Z" fill="#fff" fill-opacity=".07"/>
+  <path d="M400 230 710 770H90Z" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M400 430 555 700H245Z" fill="#fff"/>
+</svg>

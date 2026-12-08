@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Imagem padrão da categoria">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18233f"/><stop offset="1" stop-color="#0a1022"/></linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <circle cx="400" cy="430" r="230" fill="#1257ff" fill-opacity=".14"/>
+  <path d="M430 230 270 450h105l-20 150 175-220H425z" fill="#4c86ff"/>
+</svg>

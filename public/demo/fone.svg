@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Fone sem fio">
+  <rect width="800" height="1000" fill="#eef3ff"/>
+  <circle cx="400" cy="500" r="330" fill="#dfe8fb"/>
+  <rect x="250" y="430" width="300" height="210" rx="100" fill="#ffffff" stroke="#c6d3f0" stroke-width="6"/>
+  <line x1="260" y1="535" x2="540" y2="535" stroke="#c6d3f0" stroke-width="6"/>
+  <circle cx="330" cy="330" r="60" fill="#ffffff" stroke="#c6d3f0" stroke-width="6"/><rect x="318" y="330" width="24" height="110" rx="12" fill="#ffffff" stroke="#c6d3f0" stroke-width="6"/>
+  <circle cx="470" cy="330" r="60" fill="#ffffff" stroke="#c6d3f0" stroke-width="6"/><rect x="458" y="330" width="24" height="110" rx="12" fill="#ffffff" stroke="#c6d3f0" stroke-width="6"/>
+  <circle cx="400" cy="600" r="8" fill="#1257ff"/>
+  <text x="400" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#52608a">Imagem ilustrativa · demonstração</text>
+</svg>

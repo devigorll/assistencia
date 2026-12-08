@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { Archivo } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "@/components/providers/theme-provider";
+
+const font = Archivo({ subsets: ["latin"], variable: "--font-archivo", axes: ["wdth"] });
+
+export const metadata: Metadata = {
+  title: { default: "Ligado Assistência Técnica", template: "%s | Ligado" },
+  description: "Conserto de celulares com orçamento claro, acompanhamento online e garantia.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body className={`${font.variable} font-sans antialiased bg-white text-[#0a1022] dark:bg-[#060a16] dark:text-[#e8eefc]`}>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  );
+}

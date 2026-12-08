@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Carregador de parede">
+  <rect width="800" height="1000" fill="#eef3ff"/>
+  <circle cx="400" cy="500" r="330" fill="#dfe8fb"/>
+  <rect x="290" y="300" width="220" height="260" rx="40" fill="#ffffff" stroke="#c6d3f0" stroke-width="6"/>
+  <rect x="340" y="230" width="22" height="80" rx="8" fill="#8a94a8"/><rect x="438" y="230" width="22" height="80" rx="8" fill="#8a94a8"/>
+  <rect x="370" y="480" width="60" height="22" rx="6" fill="#0a1022"/>
+  <path d="M410 360 l-40 60 h32 l-10 44 42-62 h-32z" fill="#1257ff"/>
+  <path d="M400 560 C400 650 300 640 300 720" stroke="#0a1022" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <text x="400" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#52608a">Imagem ilustrativa · demonstração</text>
+</svg>

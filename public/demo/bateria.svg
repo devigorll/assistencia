@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Bateria de reposição">
+  <rect width="800" height="1000" fill="#eef3ff"/>
+  <circle cx="400" cy="500" r="330" fill="#dfe8fb"/>
+  <rect x="280" y="220" width="240" height="500" rx="30" fill="#0a1022"/>
+  <rect x="360" y="190" width="80" height="40" rx="10" fill="#0a1022"/>
+  <rect x="310" y="470" width="180" height="220" rx="14" fill="#1257ff"/>
+  <path d="M410 300 l-50 90 h42 l-14 64 56-96 h-42z" fill="#ffffff"/>
+  <text x="400" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#52608a">Imagem ilustrativa · demonstração</text>
+</svg>

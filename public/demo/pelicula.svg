@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Película de vidro">
+  <rect width="800" height="1000" fill="#eef3ff"/>
+  <circle cx="400" cy="500" r="330" fill="#dfe8fb"/>
+  <rect x="270" y="190" width="260" height="520" rx="42" fill="#0a1022"/>
+  <rect x="250" y="230" width="260" height="520" rx="42" fill="#ffffff" fill-opacity=".55" stroke="#5b8cff" stroke-width="6"/>
+  <path d="M300 300 L420 300 L330 420 Z" fill="#ffffff" fill-opacity=".8"/>
+  <text x="400" y="940" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" fill="#52608a">Imagem ilustrativa · demonstração</text>
+</svg>
